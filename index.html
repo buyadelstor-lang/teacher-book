@@ -558,6 +558,8 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .g-in input{width:4.6rem;min-height:36px;padding:2px 8px;text-align:center}
 .g-state{grid-area:s;font-size:.78rem;color:var(--ok)}
 .g-state:empty{display:none}
+.q-all{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:8px 10px;border-radius:12px;background:var(--sunk)}
+.q-all input{width:5.5rem;text-align:center}
 .q-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .q-chip{display:inline-flex;gap:6px;align-items:center;padding:2px 10px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-size:.82rem;font-weight:700}
 /* empty + misc */
@@ -1102,6 +1104,11 @@ const gradeIn=(v,max)=>{if(v===""||v==null)return null;let n=Number(v);if(!isFin
 /* ---------- Quran ---------- */
 const SURAHS=["الفاتحة","الناس","الفلق","الإخلاص","المسد","النصر","الكافرون","الكوثر","الماعون","قريش","الفيل","الهمزة","العصر","التكاثر","القارعة","العاديات","الزلزلة","البينة","القدر","العلق","التين","الشرح","الضحى","الليل","الشمس","البلد","الفجر","الغاشية","الأعلى","الطارق","البروج","الانشقاق","المطففين","الانفطار","التكوير","عبس","النازعات","النبأ","المرسلات","الإنسان","القيامة","المدثر","المزمل","الجن","نوح","المعارج","الحاقة","القلم","الملك","يس","الرحمن","الواقعة","الكهف"];
 const QURAN_AID="quran",QURAN_NAME="حفظ القرآن";
+function qSetGrade(q,sid,v){
+  const g=gradeIn(v,q.max);q.grades=q.grades||{};q.dates=q.dates||{};
+  if(g==null){delete q.grades[sid];delete q.dates[sid]}else{q.grades[sid]=g;q.dates[sid]=q.dates[sid]||dkey(new Date())}
+  gradePoints(q,sid,g==null?0:g,QURAN_AID,QURAN_NAME);
+}
 const qDone=(q,sid)=>!!q.grades&&q.grades[sid]!=null;
 /* surahs a student completed, optionally only those completed in a period */
 const studentSurahs=(sid,inM)=>state.quran.list.filter(q=>qDone(q,sid)&&(!inM||inM((q.dates||{})[sid]||q.date)));
@@ -1122,7 +1129,9 @@ function vQuran(){
       <div class="d">${q.date?`<span>${esc(fmtDate(parseKey(q.date),{weekday:"long",day:"numeric",month:"long"}))}</span> · `:""}<span class="num">أتمّها ${done.length} من ${stu.length}</span></div>
       ${done.length?`<div class="q-names">${done.map(s=>`<span class="q-chip">${esc(shortName(s.name))} <b class="num">${esc(q.grades[s.id])}/${esc(q.max)}</b></span>`).join("")}</div>`:""}</div>
       <div class="row"><button class="btn sm" data-act="qtoggle" data-id="${q.id}" aria-expanded="${open}">${open?"إخفاء":"رصد الدرجات"}</button><button class="icon del" data-act="delq" data-id="${q.id}" aria-label="حذف السورة">✕</button></div></div>
-      ${open?`<div class="hw-body">${stu.length?`<p class="small muted" style="margin:0">اكتب درجة من أتمّ السورة، واترك الخانة فارغة لمن لم يتمّها.</p>
+      ${open?`<div class="hw-body">${stu.length?`<div class="q-all"><label class="f">درجة للجميع<input type="number" id="qAll-${q.id}" min="0" max="${esc(q.max)}" step="0.5" inputmode="decimal" value="${esc(q.max)}" aria-label="درجة لجميع الطلاب في سورة ${esc(q.name)}"></label>
+          <span class="num small muted">/ ${esc(q.max)}</span><button class="btn sm primary" data-act="qall" data-id="${q.id}">طبّق على الجميع</button><button class="btn sm" data-act="qnone" data-id="${q.id}">مسح الكل</button></div>
+        <p class="small muted" style="margin:0">ترصد الدرجة للجميع من فوق، ثم تعدّل درجة من يختلف أو تمسح خانة من لم يتمّ السورة.</p>
         <div class="g-rows">${stu.map(s=>{const g=qDone(q,s.id)?q.grades[s.id]:"";return `<div class="g-row ${g!==""?"done":""}"><span class="g-name">${esc(s.name)}</span>
           <span class="g-in"><input type="number" min="0" max="${esc(q.max)}" step="0.5" inputmode="decimal" data-f="qgrade" data-id="${q.id}" data-sid="${s.id}" value="${esc(g)}" aria-label="درجة ${esc(s.name)} في سورة ${esc(q.name)}"><span class="num small muted">/ ${esc(q.max)}</span></span>
           <b class="g-state">${g!==""?"أتمّ السورة ✓":""}</b></div>`}).join("")}</div>`:`<p class="muted small" style="margin:0">أضف طلاباً أولاً.</p>`}</div>`:""}</div>`}).join(""):`<div class="empty"><h3>لا توجد سور بعد</h3><p>أضف أول سورة من النموذج أعلاه.</p></div>`}
@@ -1156,6 +1165,9 @@ function vHomework(){
       <div class="row"><button class="btn sm" data-act="hwtoggle" data-id="${h.id}" aria-expanded="${open}">${open?"إخفاء":"تسجيل التسليم"}</button><button class="icon del" data-act="delhw" data-id="${h.id}" aria-label="حذف الواجب">✕</button></div></div>
       ${open?`<div class="hw-body">${stu.length?`<div class="row"><button class="btn sm" data-act="hwall" data-id="${h.id}">الكل سلّم</button><button class="btn sm" data-act="hwnone" data-id="${h.id}">إلغاء الكل</button></div>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px">درجة الواجب من<input type="number" min="1" step="1" data-f="hwmax" data-id="${h.id}" value="${esc(h.max||"")}" placeholder="5" style="width:5rem"></label>
+      <div class="q-all"><label class="f">درجة لمن حلّ الواجب<input type="number" id="hwAll-${h.id}" min="0" ${h.max?`max="${esc(h.max)}"`:""} step="0.5" inputmode="decimal" value="${esc(h.max||"")}" aria-label="درجة لكل من حل الواجب ${esc(h.title)}"></label>
+        <span class="num small muted">/ ${esc(h.max||"—")}</span><button class="btn sm primary" data-act="hwallgrade" data-id="${h.id}">طبّق على من حلّ</button></div>
+      <p class="small muted" style="margin:0">أشّر على من حلّ الواجب (أو «الكل سلّم» ثم ألغِ من لم يحل)، ثم اضغط «طبّق على من حلّ». من لم يحل لا تُرصد له درجة.</p>
       <div class="g-rows">${stu.map(s=>{const on=!!(h.done&&h.done[s.id]),g=h.grades&&h.grades[s.id]!=null?h.grades[s.id]:"";return `<div class="g-row ${on?"done":""}"><label class="g-name"><input type="checkbox" data-f="hwdone" data-id="${h.id}" data-sid="${s.id}" ${on?"checked":""} aria-label="${esc(s.name)} حل الواجب">${esc(s.name)}</label>
         <span class="g-in"><input type="number" min="0" ${h.max?`max="${esc(h.max)}"`:""} step="0.5" inputmode="decimal" data-f="hwgrade" data-id="${h.id}" data-sid="${s.id}" value="${esc(g)}" aria-label="درجة ${esc(s.name)}"><span class="num small muted">/ ${esc(h.max||"—")}</span></span>
         <b class="g-state">${on?"حل الواجب ✓":""}</b></div>`}).join("")}</div>`:`<p class="muted small" style="margin:0">أضف طلاباً أولاً.</p>`}</div>`:""}</div>`}).join(""):`<div class="empty"><h3>لا توجد واجبات</h3><p>أضف أول واجب من النموذج أعلاه.</p></div>`}
@@ -2329,8 +2341,21 @@ document.addEventListener("click",e=>{
     case "today":ui.date=dkey(new Date());render();break;
     case "delstu":{const s=stuById(id);confirmBox(`حذف ${s.name} من الكشف مع حضوره ودرجاته ونقاطه؟`,"حذف",()=>{removeIds([id]);toast("حُذف الطالب");render()});break}
     case "delgi":{const it=state.grades.items.find(x=>x.id===id);confirmBox(`حذف بند "${it.name}" ودرجاته لجميع الطلاب؟`,"حذف",()=>{state.grades.items=state.grades.items.filter(x=>x.id!==id);for(const k in state.grades.scores)delete state.grades.scores[k][id];state.grades.deductions=state.grades.deductions.filter(d=>d.itemId!==id);save("grades");render()});break}
+    case "qall":{const q=state.quran.list.find(x=>x.id===id);if(!q)break;const el=document.getElementById("qAll-"+id),g=gradeIn(el?el.value:"",q.max);
+      if(g==null){toast("اكتب الدرجة أولاً");break}
+      const go=()=>{sortedStudents().forEach(s=>qSetGrade(q,s.id,g));save("quran");toast("رُصدت "+g+" من "+q.max+" لجميع الطلاب");render()};
+      const other=sortedStudents().filter(s=>qDone(q,s.id)&&q.grades[s.id]!==g).length;
+      if(other)confirmBox("لدى "+other+" من الطلاب درجة مختلفة في هذه السورة. تغيير درجات الجميع إلى "+g+"؟","طبّق على الجميع",go);else go();break}
+    case "qnone":{const q=state.quran.list.find(x=>x.id===id);if(!q)break;confirmBox("مسح درجات جميع الطلاب في سورة "+q.name+"؟ تُسحب النقاط التي أخذوها منها.","مسح الكل",()=>{Object.keys(q.grades||{}).forEach(sid=>qSetGrade(q,sid,""));save("quran");render()});break}
     case "qtoggle":ui.openQ=ui.openQ||{};ui.openQ[id]=!ui.openQ[id];render();break;
     case "delq":confirmBox("حذف هذه السورة ودرجاتها؟ تُسحب النقاط التي أخذها الطلاب منها.","حذف",()=>{const q=state.quran.list.find(x=>x.id===id);if(q)Object.keys(q.paid||{}).forEach(sid=>gradePoints(q,sid,0,QURAN_AID,QURAN_NAME));state.quran.list=state.quran.list.filter(x=>x.id!==id);save("quran");render()});break;
+    case "hwallgrade":{const h=state.homework.list.find(x=>x.id===id);if(!h)break;const el=document.getElementById("hwAll-"+id),g=gradeIn(el?el.value:"",h.max);
+      if(g==null){toast("اكتب الدرجة أولاً");break}
+      const who=sortedStudents().filter(s=>h.done&&h.done[s.id]);
+      if(!who.length){toast("أشّر أولاً على من حلّ الواجب");break}
+      const go=()=>{who.forEach(s=>hwSetGrade(h,s.id,g));save("homework");toast("رُصدت "+g+(h.max?" من "+h.max:"")+" لـ "+who.length+" ممن حلّ الواجب");render()};
+      const other=who.filter(s=>h.grades&&h.grades[s.id]!=null&&h.grades[s.id]!==g).length;
+      if(other)confirmBox("لدى "+other+" ممن حلّ الواجب درجة مختلفة. تغيير درجاتهم إلى "+g+"؟","طبّق على من حلّ",go);else go();break}
     case "hwtoggle":ui.openHw[id]=!ui.openHw[id];render();break;
     case "hwall":case "hwnone":{const h=state.homework.list.find(x=>x.id===id);if(a==="hwnone")Object.keys(h.grades||{}).forEach(sid=>hwSetGrade(h,sid,""));h.done={};if(a==="hwall")students().forEach(s=>h.done[s.id]=true);save("homework");render();break}
     case "delhw":confirmBox("حذف هذا الواجب وسجل تسليمه ودرجاته؟ تُسحب النقاط التي أخذها الطلاب منه.","حذف",()=>{const h=state.homework.list.find(x=>x.id===id);if(h)Object.keys(h.paid||{}).forEach(sid=>gradePoints(h,sid,0,HW_AID,HW_NAME));state.homework.list=state.homework.list.filter(x=>x.id!==id);save("homework");render()});break;
@@ -2395,9 +2420,7 @@ document.addEventListener("input",e=>{
       row.querySelector('[data-cell="rate"]').innerHTML=`<span class="pill ${r[1]}">${r[0]}</span>`;save("grades");break}
     case "hwgrade":{const h=find(state.homework.list);if(!h)break;hwSetGrade(h,t.dataset.sid,t.value);save("homework");break}
     case "hwmax":{const h=find(state.homework.list);if(!h)break;const m=Math.max(0,Math.round(Number(t.value)||0));if(m)h.max=m;else delete h.max;save("homework");break}
-    case "qgrade":{const q=find(state.quran.list);if(!q)break;const sid=t.dataset.sid,g=gradeIn(t.value,q.max);q.grades=q.grades||{};q.dates=q.dates||{};
-      if(g==null){delete q.grades[sid];delete q.dates[sid]}else{q.grades[sid]=g;q.dates[sid]=q.dates[sid]||dkey(new Date())}
-      gradePoints(q,sid,g==null?0:g,QURAN_AID,QURAN_NAME);save("quran");break}
+    case "qgrade":{const q=find(state.quran.list);if(!q)break;qSetGrade(q,t.dataset.sid,t.value);save("quran");break}
     case "hwdone":{const h=find(state.homework.list);h.done=h.done||{};if(t.checked)h.done[t.dataset.sid]=true;else{delete h.done[t.dataset.sid];hwSetGrade(h,t.dataset.sid,"")}save("homework");render();break}
     case "cell":if(t.value.trim())state.schedule.cells[t.dataset.k]=t.value;else delete state.schedule.cells[t.dataset.k];save("schedule");break;
     case "p-label":find(state.schedule.periods).label=t.value;save("schedule");break;
