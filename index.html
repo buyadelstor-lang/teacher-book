@@ -1775,7 +1775,9 @@ const FIGHT_LEVELS=[
   {boss:2,label:"صعب",hits:7,entry:40,reward:20}
 ];
 const FIGHT_LIVES=3;
-const fightName=L=>"المعضلين "+FIGHT_BOSSES[L.boss].form;
+/* the name the teacher gave a boss, or the built-in one */
+const fightDefaultName=i=>"المعضلين "+FIGHT_BOSSES[i].form;
+const fightName=L=>{const n=((fightCfg().names||{})[L.boss]||"").trim();return n||fightDefaultName(L.boss)};
 function bossSvg(i,size){
   const b=FIGHT_BOSSES[i],rows=b.rows||b.half.map(h=>h+[...h].reverse().join(""));
   let s="";rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(b.pal[ch])s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${b.pal[ch]}"/>`}));
@@ -2011,9 +2013,11 @@ function vBoss(){
   const sid=stuById(ui.fightSid)?ui.fightSid:"",log=fightLog().slice(-10).reverse();
   return `<section class="panel">
   <div class="phead"><div><h2>تحدي المعضل</h2><p>يدخل الطالب الحلبة ضد المعضلين دون أن تُخصم نقاطه. اطرح عليه سؤالاً، ثم أظهر الإجابة واحكم: الصحيحة ضربة على المعضلين، والخاطئة ضربة عليه. يتحمل ${FIGHT_LIVES} أخطاء. إذا حددت وقتاً للمعركة وانتهى قبل أن يُهزم المعضلين، يفوز المعضلين. لكل طالب فرصة واحدة فقط: بعد معركته، فاز أو خسر، لا يدخل الحلبة مرة أخرى.</p></div></div>
-  <details class="card stack" ${ui.fightCfgOpen?"open":""}><summary style="cursor:pointer;font-weight:700">أسعار الدخول</summary>
+  <details class="card stack" ${ui.fightCfgOpen?"open":""}><summary style="cursor:pointer;font-weight:700">أسعار الدخول وأسماء المعضلين</summary>
     <p class="small muted" style="margin:0">الرصيد الذي يحتاجه الطالب ليدخل كل مستوى. لا يُخصم من نقاطه.</p>
     <div class="row">${FIGHT_LEVELS.map((L,i)=>`<label class="f">${esc(fightName(L))}<input type="number" min="0" step="1" data-f="fight-entry" data-k="${i}" value="${fightEntry(i)}" style="width:7rem"></label>`).join("")}</div>
+    <p class="small muted" style="margin:0">اسم كل معضل كما يظهر في الحلبة والبطاقات والسجل. اترك الخانة فارغة ليعود اسمه الأصلي.</p>
+    <div class="row">${FIGHT_LEVELS.map((L,i)=>`<label class="f">${L.label}<input type="text" maxlength="30" data-f="fight-name" data-k="${L.boss}" value="${esc(((fightCfg().names||{})[L.boss])||"")}" placeholder="${esc(fightDefaultName(L.boss))}" style="width:12rem"></label>`).join("")}</div>
   </details>
   <div class="card stack"><div class="row" style="gap:14px;flex-wrap:wrap"><label class="row" style="gap:8px;font-weight:600;flex-wrap:wrap">الأسئلة من<select id="fightSrc" aria-label="مصدر الأسئلة">${fightSrcOptions()}</select></label>
     <label class="row" style="gap:8px;font-weight:600">وقت المعركة<select id="fightTime" aria-label="وقت المعركة">${FIGHT_TIMES.map(s=>`<option value="${s}" ${s===fightTime()?"selected":""}>${FIGHT_TIME_NAMES[s]}</option>`).join("")}</select></label>
@@ -2325,6 +2329,7 @@ document.addEventListener("input",e=>{
     case "fbq":{const L=fightBankEdit(Number(t.dataset.l)),p=L&&L[t.dataset.t][Number(t.dataset.i)];if(!p)break;
       p[Number(t.dataset.p)]=t.dataset.t==="f"&&t.dataset.p==="1"?Number(t.value):t.value;save("store");break}
     case "fbsearch":{ui.fbQ=t.value;const el=document.getElementById("fbList");if(el)el.innerHTML=fbList();break}
+    case "fight-name":{const n=fightCfg().names||(fightCfg().names={});const v=t.value.trim().slice(0,30);if(v)n[t.dataset.k]=v;else delete n[t.dataset.k];save("store");break}
     case "fight-entry":{const e=fightCfg().entry;if(t.value==="")delete e[t.dataset.k];else e[t.dataset.k]=Math.max(0,Math.round(Number(t.value)||0));save("store");break}
     case "avp-tier":case "avp-item":{const p=avPrices(),bag=f==="avp-tier"?p.tiers:p.items,key=f==="avp-tier"?t.dataset.k:id;
       if(t.value==="")delete bag[key];else bag[key]=Math.max(0,Math.round(Number(t.value)||0));save("store");break}
@@ -2346,7 +2351,7 @@ document.addEventListener("change",e=>{
   if(t.id==="fbLesson"){ui.fbL=Number(t.value);ui.fbQ="";render()}
   if(t.id==="fightTime"){fightCfg().time=Number(t.value);save("store");render()}
   if(t.id==="fightKind"){fightCfg().kind=t.value;save("store");render()}
-  if(t.dataset&&t.dataset.f==="fight-entry"){ui.fightCfgOpen=true;render()}
+  if(t.dataset&&(t.dataset.f==="fight-entry"||t.dataset.f==="fight-name")){ui.fightCfgOpen=true;render()}
   if(t.id==="repStu"){ui.repSid=t.value;render()}
   if(t.id==="repMonth"){ui.repMonth=t.value;render()}
   if(t.dataset&&t.dataset.f==="rep-title")render();
