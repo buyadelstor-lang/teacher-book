@@ -384,8 +384,8 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .rep-title{padding:4px 26px;font-family:var(--display);font-weight:800;font-size:1.05rem;color:#3A2600;background:linear-gradient(180deg,#FFE58A,#E6B422);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);margin:2px 0}
 .rep-title.lv1{background:linear-gradient(180deg,#F1C39A,#B8743A);color:#2B1608}
 .rep-title.lv2{background:linear-gradient(180deg,#F4F6F8,#AEB6C2);color:#1E1E2A}
-.rep-medals{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-@media (max-width:640px){.rep-medals{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rep-medals{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.rep-medals{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .medal{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .medal b{font-family:var(--display);font-size:.9rem;line-height:1.2}
 .medal span{font-weight:700;color:var(--muted);font-size:.78rem}
@@ -472,6 +472,11 @@ body[data-tab="report"]{--sec:var(--k-teal)}
   .report .rep-box{padding:4px 7px}
   .report .rep-cols{gap:6px}
   .report .rep-foot{padding-top:4px}
+  /* one line per row in the lists, so homework and surahs keep the report on one page */
+  .report .side-list li{flex-wrap:nowrap;gap:6px}
+  .report .side-list li>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .report .side-list li>b{white-space:nowrap;flex:none}
+  .report .rep-long .side-list li:nth-child(n+7){display:none}
 }
 /* boss fight */
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -543,6 +548,18 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .ftime.low{color:#FF6B6F;border-color:#FF6B6F;animation:flow .5s steps(2) infinite}
 @keyframes flow{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.ftime.low{animation:none}}
+/* grade rows: Quran and homework */
+.g-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:6px}
+.g-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n i" "s s";gap:2px 8px;align-items:center;padding:6px 10px;border-radius:12px;background:var(--sunk);border:2px solid transparent}
+.g-row.done{background:var(--ok-soft);border-color:var(--ok)}
+.g-name{grid-area:n;display:flex;gap:8px;align-items:center;font-size:.92rem;font-weight:600;min-width:0;cursor:pointer}
+.g-name input{accent-color:var(--ok);width:1.05rem;height:1.05rem;flex:none}
+.g-in{grid-area:i;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.g-in input{width:4.6rem;min-height:36px;padding:2px 8px;text-align:center}
+.g-state{grid-area:s;font-size:.78rem;color:var(--ok)}
+.g-state:empty{display:none}
+.q-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.q-chip{display:inline-flex;gap:6px;align-items:center;padding:2px 10px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-size:.82rem;font-weight:700}
 /* empty + misc */
 .empty{border:2.5px dashed var(--edge);border-radius:var(--r);padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;background:var(--surface)}
 .empty h3{font-size:1.3rem}
@@ -587,11 +604,11 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس"];
 /* the class rules as printed on the student sheet, in their order */
 const CLASS_RULES=["أستمع للمعلم ولا أقاطعه أثناء الشرح.","أرفع يدي وأنتظر دوري قبل التحدث.","أحضر أدواتي وأستعد للدرس قبل بدايته.","أنتظر دوري وأحترم حق زملائي في المشاركة.","لا أخرج من الفصل إلا بعد استئذان المعلم.","أحافظ على نظافة الصف وترتيبه في جميع الأوقات.","ألتزم بالحضور والوقت وأستفيد من وقت الحصة.","أدخل الصف بهدوء وأدب دون إزعاج زملائي.","أحترم زملائي ولا أتنمر عليهم أو أسخر منهم."];
-const SECTIONS=["settings","students","attendance","grades","homework","schedule","store","rules"];
+const SECTIONS=["settings","students","attendance","grades","homework","schedule","store","rules","quran"];
 const TABS=[
-  ["attendance","التحضير اليومي"],["activity","النشاط الفصلي"],["students","كشف الطلاب"],["grades","الاختبارات"],["follow","المتابعة اليومية"],["board","لوحة النقاط"],["homework","الواجبات"],
+  ["attendance","التحضير اليومي"],["activity","النشاط الفصلي"],["students","كشف الطلاب"],["grades","الاختبارات"],["follow","المتابعة اليومية"],["board","لوحة النقاط"],["homework","الواجبات"],["quran","القرآن الكريم"],
   ["schedule","جدول المعلم"],["rewards","متجر الجوائز"],["avatars","الأفتار"],["boss","تحدي المعضل"],["report","ملف الإنجاز"],["rules","قوانين الفصل"],["setup","الإعدادات"]];
-const TAB_COLOR={boss:"coral",avatars:"purple",report:"teal",activity:"pink",follow:"green",board:"teal",attendance:"coral",students:"blue",grades:"teal",homework:"pink",schedule:"purple",rewards:"sun",rules:"green",setup:"gray"};
+const TAB_COLOR={quran:"green",boss:"coral",avatars:"purple",report:"teal",activity:"pink",follow:"green",board:"teal",attendance:"coral",students:"blue",grades:"teal",homework:"pink",schedule:"purple",rewards:"sun",rules:"green",setup:"gray"};
 const ST={p:"حاضر",a:"غائب",l:"متأخر",e:"مستأذن"};
 const LS_KEY="teacher-book-v1";
 
@@ -662,7 +679,8 @@ function defaults(){
     schedule:{periods:[["الأولى","7:00"],["الثانية","7:45"],["الثالثة","8:30"],["الرابعة","9:35"],["الخامسة","10:20"],["السادسة","11:05"],["السابعة","11:50"]].map(([l,t])=>({id:uid(),label:l,time:t})),cells:{}},
     store:{items:[{id:uid(),name:"اختيار المقعد ليوم كامل",cost:10},{id:uid(),name:"قائد الفصل ليوم",cost:15},{id:uid(),name:"إعفاء من واجب واحد",cost:25},{id:uid(),name:"شهادة تميّز",cost:30}],points:{},log:[],
       awards:[{id:"a1",name:"المشاركة",pts:3},{id:"a2",name:"الواجبات",pts:3},{id:"a3",name:"التسميع",pts:5},{id:"a4",name:"السلوك",pts:5},{id:"a5",name:"السؤال الذهبي",pts:8},{id:"a6",name:"تحفيز",pts:2}],alog:[],actDone:{},actPts:5,actNoRepeat:true,cur:"r1",rounds:[{id:"r1",name:"الجولة الأولى"},{id:"r2",name:"الجولة الثانية"}],archive:{}},
-    rules:{list:CLASS_RULES.map((t,i)=>({id:uid(),text:t,num:i+1,pts:1})),log:[]}
+    rules:{list:CLASS_RULES.map((t,i)=>({id:uid(),text:t,num:i+1,pts:1})),log:[]},
+    quran:{list:[]}
   };
 }
 let state=defaults();
@@ -1065,24 +1083,82 @@ const fmtDT=v=>{const d=new Date(v);if(isNaN(d))return "";try{return d.toLocaleS
 const itemOpts=sel=>state.grades.items.map(it=>`<option value="${it.id}" ${it.id===sel?"selected":""}>يُخصم من ${esc(it.name)}</option>`).join("");
 const pctCell=p=>`<div class="row" style="flex-wrap:nowrap;gap:6px"><div class="bar" style="flex:1"><span style="width:${Math.min(100,p)}%"></span></div><span class="num small">${p}%</span></div>`;
 
+/* ---------- grades that are also points ---------- */
+/* a record (a surah or a homework) gives a student exactly his grade in points; changing the grade gives or takes back only the difference */
+function gradePoints(rec,sid,grade,aid,name){
+  rec.paid=rec.paid||{};
+  const st=state.store,old=Number(rec.paid[sid])||0,nw=Math.max(0,Number(grade)||0),d=Math.round((nw-old)*100)/100;
+  if(!d)return;
+  st.points[sid]=Math.round(((Number(st.points[sid])||0)+d)*100)/100;
+  const ref=aid+":"+rec.id,e=(st.alog||[]).find(l=>l.ref===ref&&l.sid===sid);
+  if(e){e.pts=Math.round(((Number(e.pts)||0)+d)*100)/100;if(e.pts<=0)st.alog=st.alog.filter(l=>l!==e)}
+  /* the earlier grade sits in another round: the correction is logged on its own so it is not counted as a new award */
+  else st.alog.push({id:uid(),ref,sid,aid:d>0?aid:"adj",name,pts:d,date:dkey(new Date()),t:Date.now()});
+  if(nw)rec.paid[sid]=nw;else delete rec.paid[sid];
+  save("store");
+}
+const gradeIn=(v,max)=>{if(v===""||v==null)return null;let n=Number(v);if(!isFinite(n))return null;n=Math.max(0,n);if(Number(max)>0)n=Math.min(n,Number(max));return Math.round(n*100)/100};
+
+/* ---------- Quran ---------- */
+const SURAHS=["الفاتحة","الناس","الفلق","الإخلاص","المسد","النصر","الكافرون","الكوثر","الماعون","قريش","الفيل","الهمزة","العصر","التكاثر","القارعة","العاديات","الزلزلة","البينة","القدر","العلق","التين","الشرح","الضحى","الليل","الشمس","البلد","الفجر","الغاشية","الأعلى","الطارق","البروج","الانشقاق","المطففين","الانفطار","التكوير","عبس","النازعات","النبأ","المرسلات","الإنسان","القيامة","المدثر","المزمل","الجن","نوح","المعارج","الحاقة","القلم","الملك","يس","الرحمن","الواقعة","الكهف"];
+const QURAN_AID="quran",QURAN_NAME="حفظ القرآن";
+const qDone=(q,sid)=>!!q.grades&&q.grades[sid]!=null;
+/* surahs a student completed, optionally only those completed in a period */
+const studentSurahs=(sid,inM)=>state.quran.list.filter(q=>qDone(q,sid)&&(!inM||inM((q.dates||{})[sid]||q.date)));
+function vQuran(){
+  const stu=sortedStudents(),today=dkey(new Date()),openQ=ui.openQ||{};
+  const list=[...state.quran.list].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.t||0)-(a.t||0));
+  return `<section class="panel">
+  <div class="phead"><div><h2>القرآن الكريم</h2><p>أضف السورة، ثم اكتب درجة كل طالب أتمّها. الدرجة تُضاف إلى نقاطه وتظهر في ملف إنجازه، ويأخذ وسام الحافظ: برونزي بأول سورة، وفضي بثلاث سور، وذهبي بخمس.</p></div></div>
+  <form class="card stack" id="addQuran"><h3>سورة جديدة</h3>
+    <div class="row" style="align-items:flex-end">
+      <label class="f" style="flex:1 1 220px">اسم السورة<input type="text" id="qName" required list="qSurahs" placeholder="مثال: النبأ" autocomplete="off"></label>
+      <label class="f">الدرجة من<input type="number" id="qMax" min="1" step="1" value="10" required style="width:6rem"></label>
+      <label class="f">التاريخ<input type="date" id="qDate" value="${today}"></label></div>
+    <datalist id="qSurahs">${SURAHS.map(s=>`<option value="${s}"></option>`).join("")}</datalist>
+    <div><button class="btn primary">إضافة السورة</button></div></form>
+  ${list.length?list.map(q=>{const done=stu.filter(s=>qDone(q,s.id)),open=!!openQ[q.id];
+    return `<div class="hw"><div class="hw-h"><div style="min-width:0"><div class="t">سورة ${esc(q.name)} <span class="pill">الدرجة من ${esc(q.max)}</span></div>
+      <div class="d">${q.date?`<span>${esc(fmtDate(parseKey(q.date),{weekday:"long",day:"numeric",month:"long"}))}</span> · `:""}<span class="num">أتمّها ${done.length} من ${stu.length}</span></div>
+      ${done.length?`<div class="q-names">${done.map(s=>`<span class="q-chip">${esc(shortName(s.name))} <b class="num">${esc(q.grades[s.id])}/${esc(q.max)}</b></span>`).join("")}</div>`:""}</div>
+      <div class="row"><button class="btn sm" data-act="qtoggle" data-id="${q.id}" aria-expanded="${open}">${open?"إخفاء":"رصد الدرجات"}</button><button class="icon del" data-act="delq" data-id="${q.id}" aria-label="حذف السورة">✕</button></div></div>
+      ${open?`<div class="hw-body">${stu.length?`<p class="small muted" style="margin:0">اكتب درجة من أتمّ السورة، واترك الخانة فارغة لمن لم يتمّها.</p>
+        <div class="g-rows">${stu.map(s=>{const g=qDone(q,s.id)?q.grades[s.id]:"";return `<div class="g-row ${g!==""?"done":""}"><span class="g-name">${esc(s.name)}</span>
+          <span class="g-in"><input type="number" min="0" max="${esc(q.max)}" step="0.5" inputmode="decimal" data-f="qgrade" data-id="${q.id}" data-sid="${s.id}" value="${esc(g)}" aria-label="درجة ${esc(s.name)} في سورة ${esc(q.name)}"><span class="num small muted">/ ${esc(q.max)}</span></span>
+          <b class="g-state">${g!==""?"أتمّ السورة ✓":""}</b></div>`}).join("")}</div>`:`<p class="muted small" style="margin:0">أضف طلاباً أولاً.</p>`}</div>`:""}</div>`}).join(""):`<div class="empty"><h3>لا توجد سور بعد</h3><p>أضف أول سورة من النموذج أعلاه.</p></div>`}
+  </section>`;
+}
+/* homework: the grade of one student, which is also his points for it */
+const HW_AID="a2",HW_NAME="الواجبات";
+function hwSetGrade(h,sid,v){
+  h.grades=h.grades||{};h.done=h.done||{};
+  const g=gradeIn(v,h.max);
+  if(g==null){delete h.grades[sid];gradePoints(h,sid,0,HW_AID,HW_NAME)}
+  else{h.grades[sid]=g;h.done[sid]=true;gradePoints(h,sid,g,HW_AID,HW_NAME)}
+}
+
 /* ---------- homework ---------- */
 function vHomework(){
   const list=[...state.homework.list].sort((a,b)=>(b.due||"").localeCompare(a.due||""));const stu=sortedStudents();const today=dkey(new Date());
   return `<section class="panel">
-  <div class="phead"><div><h2>الواجبات</h2><p>أضف الواجب وتاريخ تسليمه، ثم أشّر على من سلّمه.</p></div></div>
+  <div class="phead"><div><h2>الواجبات</h2><p>أضف الواجب وتاريخ تسليمه ودرجته، ثم اكتب درجة كل طالب حلّه. الدرجة تُضاف إلى نقاطه وتظهر في ملف إنجازه.</p></div></div>
   <form class="card stack" id="addHw"><h3>واجب جديد</h3>
     <div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 240px">عنوان الواجب<input type="text" id="hwTitle" required placeholder="مثال: حل تمارين صفحة 42"></label>
-    <label class="f">تاريخ التسليم<input type="date" id="hwDue" value="${today}"></label></div>
+    <label class="f">تاريخ التسليم<input type="date" id="hwDue" value="${today}"></label>
+    <label class="f">الدرجة من<input type="number" id="hwMax" min="1" step="1" value="5" style="width:6rem"></label></div>
     <label class="f">التفاصيل (اختياري)<textarea id="hwDesc" rows="2"></textarea></label>
     <div><button class="btn primary">إضافة الواجب</button></div></form>
   ${list.length?list.map(h=>{const n=stu.filter(s=>h.done&&h.done[s.id]).length;const open=!!ui.openHw[h.id];
     const dc=h.due<today&&n<stu.length?"due-over":h.due===today?"due-today":"";
-    return `<div class="hw"><div class="hw-h"><div style="min-width:0"><div class="t">${esc(h.title)}</div>
+    return `<div class="hw"><div class="hw-h"><div style="min-width:0"><div class="t">${esc(h.title)}${h.max?` <span class="pill">الدرجة من ${esc(h.max)}</span>`:""}</div>
       <div class="d"><span class="${dc}">التسليم: ${h.due?esc(fmtDate(parseKey(h.due),{weekday:"long",day:"numeric",month:"long"})):"بدون تاريخ"}</span> · <span class="num">سلّم ${n} من ${stu.length}</span></div>
       ${h.desc?`<div class="small muted" style="margin-top:4px">${esc(h.desc)}</div>`:""}</div>
       <div class="row"><button class="btn sm" data-act="hwtoggle" data-id="${h.id}" aria-expanded="${open}">${open?"إخفاء":"تسجيل التسليم"}</button><button class="icon del" data-act="delhw" data-id="${h.id}" aria-label="حذف الواجب">✕</button></div></div>
       ${open?`<div class="hw-body">${stu.length?`<div class="row"><button class="btn sm" data-act="hwall" data-id="${h.id}">الكل سلّم</button><button class="btn sm" data-act="hwnone" data-id="${h.id}">إلغاء الكل</button></div>
-      <div class="checks">${stu.map(s=>{const on=!!(h.done&&h.done[s.id]);return `<label class="${on?"done":""}"><input type="checkbox" data-f="hwdone" data-id="${h.id}" data-sid="${s.id}" ${on?"checked":""}>${esc(s.name)}</label>`}).join("")}</div>`:`<p class="muted small" style="margin:0">أضف طلاباً أولاً.</p>`}</div>`:""}</div>`}).join(""):`<div class="empty"><h3>لا توجد واجبات</h3><p>أضف أول واجب من النموذج أعلاه.</p></div>`}
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px">درجة الواجب من<input type="number" min="1" step="1" data-f="hwmax" data-id="${h.id}" value="${esc(h.max||"")}" placeholder="5" style="width:5rem"></label>
+      <div class="g-rows">${stu.map(s=>{const on=!!(h.done&&h.done[s.id]),g=h.grades&&h.grades[s.id]!=null?h.grades[s.id]:"";return `<div class="g-row ${on?"done":""}"><label class="g-name"><input type="checkbox" data-f="hwdone" data-id="${h.id}" data-sid="${s.id}" ${on?"checked":""} aria-label="${esc(s.name)} حل الواجب">${esc(s.name)}</label>
+        <span class="g-in"><input type="number" min="0" ${h.max?`max="${esc(h.max)}"`:""} step="0.5" inputmode="decimal" data-f="hwgrade" data-id="${h.id}" data-sid="${s.id}" value="${esc(g)}" aria-label="درجة ${esc(s.name)}"><span class="num small muted">/ ${esc(h.max||"—")}</span></span>
+        <b class="g-state">${on?"حل الواجب ✓":""}</b></div>`}).join("")}</div>`:`<p class="muted small" style="margin:0">أضف طلاباً أولاً.</p>`}</div>`:""}</div>`}).join(""):`<div class="empty"><h3>لا توجد واجبات</h3><p>أضف أول واجب من النموذج أعلاه.</p></div>`}
   </section>`;
 }
 
@@ -1593,14 +1669,15 @@ const BADGES=[
   {id:"rec",icon:"📖",name:"التسميع",aid:"a3",steps:[5,15,30],titles:["قارئ مجتهد","نجم التسميع","الحافظ المتقن"]},
   {id:"beh",icon:"🌟",name:"السلوك",aid:"a4",steps:[5,15,30],titles:["مؤدب","قدوة السلوك","الطالب المثالي"]},
   {id:"dia",icon:"💎",name:"الإجابات الألماسية",aid:"a5",steps:[3,8,15],titles:["صاحب إجابة ألماسية","العقل الألماسي","عبقري الفصل"]},
-  {id:"boss",icon:"🥊",name:"قاهر المعضل",aid:"boss",steps:[1,3,6],titles:["قاهر المعضل","بطل الحلبة","أسطورة الحلبة"]}
+  {id:"boss",icon:"🥊",name:"قاهر المعضل",aid:"boss",steps:[1,3,6],titles:["قاهر المعضل","بطل الحلبة","أسطورة الحلبة"]},
+  {id:"hafiz",icon:"📗",name:"الحافظ",aid:QURAN_AID,steps:[1,3,5],titles:["حافظ مبتدئ","الحافظ المجتهد","الحافظ المتميز"]}
 ];
 const MEDAL_COLOR=["#CD7F32","#B9C0C9","#F5C542"],MEDAL_LEVEL=["برونزي","فضي","ذهبي"];
 const allAlog=()=>{const st=state.store;return [st.alog||[],...Object.values(st.archive||{}).map(r=>r.alog||[])].flat()};
 function studentBadges(sid){
   const al=allAlog().filter(l=>l.sid===sid),picks=state.attendance.picks||{};let picked=0;
   for(const k in picks){const p=picks[k];if((p.done||[]).includes(sid)||(p.done2||[]).includes(sid))picked++}
-  return BADGES.map(b=>{let n=al.filter(l=>l.aid===b.aid).length;if(b.id==="rec")n=Math.max(n,picked);
+  return BADGES.map(b=>{let n=al.filter(l=>l.aid===b.aid).length;if(b.id==="rec")n=Math.max(n,picked);if(b.id==="hafiz")n=studentSurahs(sid).length;
     const lvl=b.steps.filter(s=>n>=s).length;return {...b,n,lvl,next:b.steps[lvl]}});
 }
 /* the teacher's own title wins; otherwise the title of the student's highest medal */
@@ -1632,6 +1709,8 @@ function studentReport(sid,m,upTo){
   const avBuys=avState().log.filter(l=>l.sid===sid&&inM(l.date));
   return {att,rec:Math.max(cnt("a3"),picked),fail,part:cnt("a1"),hwAward:cnt("a2"),awards,deds,lost,
     vio:(state.rules.log||[]).filter(v=>v.sid===sid&&inM(v.date)),hw,hwDone:hw.filter(h=>h.done&&h.done[sid]),
+    hwGot:hw.reduce((s,h)=>s+(h.grades&&h.grades[sid]!=null?Number(h.grades[sid]):0),0),hwOf:hw.reduce((s,h)=>s+(Number(h.max)||0),0),
+    surahs:studentSurahs(sid,inM),
     earned:alog.reduce((s,l)=>s+Math.max(0,Number(l.pts)||0),0),
     spent:buys.reduce((s,l)=>s+(Number(l.cost)||0),0)+avBuys.reduce((s,l)=>s+(Number(l.cost)||0),0),
     grade:gradeTotal(sid,"all")};
@@ -1670,6 +1749,7 @@ function autoNote(s,r,p){
   if(hw!=null){if(hw>=0.9)good.push("تسليم الواجبات");else if(hw<0.6)need.push("تسليم الواجبات في موعدها")}
   if(days>=5&&!r.vio.length&&!r.lost)good.push("حسن السلوك");else if(r.vio.length>=2)need.push("الالتزام بقوانين الصف");
   if(((r.awards["السؤال الذهبي"]||{}).n||0)>0)good.push("الإجابات المميزة");
+  if((r.surahs||[]).length)good.unshift("حفظ القرآن الكريم");
   const join=a=>a.join(" و");
   let t=good.length>=3&&!need.length?`${first} طالب متميز ومجتهد`:good.length>need.length?`${first} طالب مجتهد`:first;
   if(good.length)t+=(t===first?" يتميز ب":"، يتميز ب")+join(good.slice(0,3));
@@ -1696,7 +1776,7 @@ function vReport(){
   const all=stu.map(x=>{const q=x.id===sid?r:studentReport(x.id,m),d=q.att.p+q.att.a+q.att.l+q.att.e;return {id:x.id,earned:q.earned,rec:q.rec,part:q.part,att:d?(q.att.p+q.att.l)/d:0}});
   const me=all.find(o=>o.id===sid),rank=k=>1+all.filter(o=>o[k]>me[k]).length,medal=n=>n<=3?["🥇","🥈","🥉"][n-1]+" ":"";
   const tiles=[[r.rec,"مرات التسميع",r.fail?`لم يسمّع ${r.fail}`:""],[r.att.p,"أيام الحضور",`غياب ${r.att.a} · تأخر ${r.att.l}`],
-    [r.part,"المشاركات",""],[`${r.hwDone.length}/${r.hw.length}`,"الواجبات المسلّمة",r.hwAward?`نقاط الواجبات ${r.hwAward} مرة`:""],
+    [r.part,"المشاركات",""],[`${r.hwDone.length}/${r.hw.length}`,"الواجبات المحلولة",r.hwOf?`درجاته ${r.hwGot} من ${r.hwOf}`:r.hwAward?`نقاط الواجبات ${r.hwAward} مرة`:""],
     [r.earned,"النقاط المكتسبة",`الرصيد الحالي ${points(sid)}`],[r.grade.max?r.grade.pct+"%":"—","المتابعة اليومية",r.grade.max?rating(r.grade.pct)[0]:""],
     [examText(sid),"الاختبارات",""],[r.vio.length,"المخالفات",r.lost?`خصم ${r.lost}`:""]];
   const list=(rows,empty)=>rows.length?`<ul class="side-list">${rows.join("")}</ul>`:`<p class="muted small" style="margin:0">${empty}</p>`;
@@ -1726,8 +1806,9 @@ function vReport(){
         <ul class="side-list">${[["rec","التسميع"],["part","المشاركات"],["att","نسبة الحضور"]].map(([k,n])=>{const x=rank(k);return `<li><span>${n}</span><b class="num">${medal(x)}${x} من ${stu.length}</b></li>`}).join("")}</ul></div>
       <div class="rep-box"><h3>${m==="all"?"المقارنة بالشهر الماضي":(partial?"مقارنة بنفس الفترة من ":"مقارنة بشهر ")+esc(monthName(prevMonth(m)))}</h3>${m==="all"?`<p class="muted small" style="margin:0">اختر شهراً لترى المقارنة بالشهر الذي قبله.</p>`:prevHas?compareRows(r,prevR):`<p class="muted small" style="margin:0">لا توجد بيانات في ${esc(monthName(prevMonth(m)))} للمقارنة.</p>`}</div>
     </div>
-    <div class="rep-cols c3">
-      <div class="rep-box"><h3>الواجبات</h3>${list(hwRows.map(h=>`<li><span>${esc(h.title)}</span><b style="color:${h.done&&h.done[sid]?"var(--ok)":"var(--bad)"}">${h.done&&h.done[sid]?"سلّم":"لم يسلّم"}</b></li>`),"لا توجد واجبات في هذه الفترة.")}</div>
+    <div class="rep-cols c4">
+      <div class="rep-box rep-long"><h3>القرآن الكريم ${r.surahs.length?`<span class="rep-pct num">${r.surahs.length} ${r.surahs.length===1?"سورة":r.surahs.length===2?"سورتان":r.surahs.length<=10?"سور":"سورة"}</span>`:""}</h3>${list(r.surahs.map(q=>`<li><span>أتم سورة ${esc(q.name)}</span><b class="num" style="color:var(--ok)">${esc(q.grades[sid])}/${esc(q.max)}</b></li>`),"لم يُرصد له إتمام سورة في هذه الفترة.")}</div>
+      <div class="rep-box rep-long"><h3>الواجبات</h3>${list(hwRows.map(h=>`<li><span>${esc(h.title)}</span><b style="color:${h.done&&h.done[sid]?"var(--ok)":"var(--bad)"}">${h.done&&h.done[sid]?"حل الواجب"+(h.grades&&h.grades[sid]!=null?` <span class="num">${esc(h.grades[sid])}/${esc(h.max||"")}</span>`:""):"لم يحل الواجب"}</b></li>`),"لا توجد واجبات في هذه الفترة.")}</div>
       <div class="rep-box"><h3>الاختبارات</h3>${list(ex.items.map(e=>`<li><span>${esc(e.name)}</span><b class="num">${sc[e.id]!=null?esc(sc[e.id])+(Number(e.max)>0?" / "+esc(e.max):""):"—"}</b></li>`),"لا توجد اختبارات.")}</div>
       <div class="rep-box"><h3>المخالفات والخصومات</h3>${list([...Object.entries(vioBy).map(([n,c])=>`<li><span>القانون ${esc(n)}: ${esc((ruleOf(Number(n))||{}).text||"")}</span><b class="num">${c} مرة</b></li>`),
         ...Object.entries(r.deds).filter(([n])=>!/^مخالفة القانون/.test(n)).map(([n,a])=>`<li><span>${esc(n)}</span><b class="num">${a.n} مرة · −${a.pts}</b></li>`)],"لا توجد مخالفات ولا خصومات.")}</div>
@@ -2058,7 +2139,7 @@ function vSetup(){
 }
 
 /* ---------- render ---------- */
-const VIEWS={boss:vBoss,avatars:vAvatars,report:vReport,activity:vActivity,follow:vFollow,board:()=>vBoard(S.mode==="db"?boardData():webBoard()),attendance:vAttendance,students:vStudents,grades:vGrades,homework:vHomework,schedule:vSchedule,rewards:vRewards,rules:vRules,setup:vSetup};
+const VIEWS={quran:vQuran,boss:vBoss,avatars:vAvatars,report:vReport,activity:vActivity,follow:vFollow,board:()=>vBoard(S.mode==="db"?boardData():webBoard()),attendance:vAttendance,students:vStudents,grades:vGrades,homework:vHomework,schedule:vSchedule,rewards:vRewards,rules:vRules,setup:vSetup};
 function render(){
   renderHeader();
   const v=document.getElementById("view");
@@ -2248,9 +2329,11 @@ document.addEventListener("click",e=>{
     case "today":ui.date=dkey(new Date());render();break;
     case "delstu":{const s=stuById(id);confirmBox(`حذف ${s.name} من الكشف مع حضوره ودرجاته ونقاطه؟`,"حذف",()=>{removeIds([id]);toast("حُذف الطالب");render()});break}
     case "delgi":{const it=state.grades.items.find(x=>x.id===id);confirmBox(`حذف بند "${it.name}" ودرجاته لجميع الطلاب؟`,"حذف",()=>{state.grades.items=state.grades.items.filter(x=>x.id!==id);for(const k in state.grades.scores)delete state.grades.scores[k][id];state.grades.deductions=state.grades.deductions.filter(d=>d.itemId!==id);save("grades");render()});break}
+    case "qtoggle":ui.openQ=ui.openQ||{};ui.openQ[id]=!ui.openQ[id];render();break;
+    case "delq":confirmBox("حذف هذه السورة ودرجاتها؟ تُسحب النقاط التي أخذها الطلاب منها.","حذف",()=>{const q=state.quran.list.find(x=>x.id===id);if(q)Object.keys(q.paid||{}).forEach(sid=>gradePoints(q,sid,0,QURAN_AID,QURAN_NAME));state.quran.list=state.quran.list.filter(x=>x.id!==id);save("quran");render()});break;
     case "hwtoggle":ui.openHw[id]=!ui.openHw[id];render();break;
-    case "hwall":case "hwnone":{const h=state.homework.list.find(x=>x.id===id);h.done={};if(a==="hwall")students().forEach(s=>h.done[s.id]=true);save("homework");render();break}
-    case "delhw":confirmBox("حذف هذا الواجب وسجل تسليمه؟","حذف",()=>{state.homework.list=state.homework.list.filter(x=>x.id!==id);save("homework");render()});break;
+    case "hwall":case "hwnone":{const h=state.homework.list.find(x=>x.id===id);if(a==="hwnone")Object.keys(h.grades||{}).forEach(sid=>hwSetGrade(h,sid,""));h.done={};if(a==="hwall")students().forEach(s=>h.done[s.id]=true);save("homework");render();break}
+    case "delhw":confirmBox("حذف هذا الواجب وسجل تسليمه ودرجاته؟ تُسحب النقاط التي أخذها الطلاب منه.","حذف",()=>{const h=state.homework.list.find(x=>x.id===id);if(h)Object.keys(h.paid||{}).forEach(sid=>gradePoints(h,sid,0,HW_AID,HW_NAME));state.homework.list=state.homework.list.filter(x=>x.id!==id);save("homework");render()});break;
     case "delp":confirmBox("حذف هذه الحصة من الجدول؟","حذف",()=>{state.schedule.periods=state.schedule.periods.filter(x=>x.id!==id);for(const k in state.schedule.cells)if(k.endsWith("-"+id))delete state.schedule.cells[k];save("schedule");render()});break;
     case "pt":{const sid=b.dataset.sid;state.store.points[sid]=Math.max(0,points(sid)+Number(b.dataset.n));save("store");render();break}
     case "redeem":{const it=state.store.items.find(x=>x.id===id),s=stuById(ui.redeemSid);if(!it||!s)break;
@@ -2310,7 +2393,12 @@ document.addEventListener("input",e=>{
       const g=gradeTotal(sid,rid),r=rating(g.pct),row=t.closest("tr");
       row.querySelector('[data-cell="tot"]').textContent=g.got+"/"+g.max;row.querySelector('[data-cell="pct"]').innerHTML=pctCell(g.pct);
       row.querySelector('[data-cell="rate"]').innerHTML=`<span class="pill ${r[1]}">${r[0]}</span>`;save("grades");break}
-    case "hwdone":{const h=find(state.homework.list);h.done=h.done||{};if(t.checked)h.done[t.dataset.sid]=true;else delete h.done[t.dataset.sid];save("homework");render();break}
+    case "hwgrade":{const h=find(state.homework.list);if(!h)break;hwSetGrade(h,t.dataset.sid,t.value);save("homework");break}
+    case "hwmax":{const h=find(state.homework.list);if(!h)break;const m=Math.max(0,Math.round(Number(t.value)||0));if(m)h.max=m;else delete h.max;save("homework");break}
+    case "qgrade":{const q=find(state.quran.list);if(!q)break;const sid=t.dataset.sid,g=gradeIn(t.value,q.max);q.grades=q.grades||{};q.dates=q.dates||{};
+      if(g==null){delete q.grades[sid];delete q.dates[sid]}else{q.grades[sid]=g;q.dates[sid]=q.dates[sid]||dkey(new Date())}
+      gradePoints(q,sid,g==null?0:g,QURAN_AID,QURAN_NAME);save("quran");break}
+    case "hwdone":{const h=find(state.homework.list);h.done=h.done||{};if(t.checked)h.done[t.dataset.sid]=true;else{delete h.done[t.dataset.sid];hwSetGrade(h,t.dataset.sid,"")}save("homework");render();break}
     case "cell":if(t.value.trim())state.schedule.cells[t.dataset.k]=t.value;else delete state.schedule.cells[t.dataset.k];save("schedule");break;
     case "p-label":find(state.schedule.periods).label=t.value;save("schedule");break;
     case "p-time":find(state.schedule.periods).time=t.value;save("schedule");break;
@@ -2350,6 +2438,7 @@ document.addEventListener("change",e=>{
   if(t.id==="fightSrc"){fightCfg().src=t.value;save("store");render()}
   if(t.id==="fbLesson"){ui.fbL=Number(t.value);ui.fbQ="";render()}
   if(t.id==="fightTime"){fightCfg().time=Number(t.value);save("store");render()}
+  if(t.dataset&&["hwgrade","hwmax","qgrade"].includes(t.dataset.f))render();
   if(t.id==="fightKind"){fightCfg().kind=t.value;save("store");render()}
   if(t.dataset&&(t.dataset.f==="fight-entry"||t.dataset.f==="fight-name")){ui.fightCfgOpen=true;render()}
   if(t.id==="repStu"){ui.repSid=t.value;render()}
@@ -2382,7 +2471,9 @@ document.addEventListener("submit",e=>{
     case "addStu":{const name=val("newName");if(!name)return;const num=val("newNum");const s=addStudents([name]);if(num&&s)s.num=num;save("students");toast("أُضيف "+name);render();document.getElementById("newName").focus();break}
     case "bulkStu":{const names=document.getElementById("bulkNames").value.split(/\n|،|,/).map(x=>x.trim()).filter(Boolean);if(!names.length)return;addStudents(names);toast("أُضيف "+names.length+" طالب");render();break}
     case "addGi":state.grades.items.push({id:uid(),name:val("giName"),max:Number(val("giMax"))||10});save("grades");render();break;
-    case "addHw":state.homework.list.push({id:uid(),title:val("hwTitle"),due:val("hwDue"),desc:val("hwDesc"),done:{}});save("homework");toast("أُضيف الواجب");render();break;
+    case "addQuran":{const name=val("qName").replace(/^سورة\s+/,"");if(!name)break;const q={id:uid(),name,max:Math.max(1,Number(val("qMax"))||10),date:val("qDate")||dkey(new Date()),t:Date.now(),grades:{},dates:{}};
+      state.quran.list.push(q);ui.openQ=ui.openQ||{};ui.openQ[q.id]=true;save("quran");toast("أُضيفت سورة "+name);render();break}
+    case "addHw":state.homework.list.push({id:uid(),title:val("hwTitle"),due:val("hwDue"),desc:val("hwDesc"),max:Math.max(1,Number(val("hwMax"))||5),done:{},grades:{}});save("homework");toast("أُضيف الواجب");render();break;
     case "addP":state.schedule.periods.push({id:uid(),label:val("pLabel"),time:val("pTime")});save("schedule");render();break;
     case "addAw":state.store.awards.push({id:uid(),name:val("awName"),pts:Math.max(1,Number(val("awPts"))||1)});save("store");toast("أُضيف زر "+val("awName"));render();break;
     case "addRr":rrules().push({id:uid(),op:val("rrOp"),val:Number(val("rrVal")),label:val("rrLabel"),color:val("rrColor")});save("store");render();break;
