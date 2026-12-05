@@ -9,7 +9,15 @@
 <title>Orchid's Letter Island</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&display=swap">
+<style>
+@font-face{font-family:"Andika";font-weight:400;font-display:swap;src:url(fonts/andika-400.woff2) format("woff2")}
+@font-face{font-family:"Andika";font-weight:700;font-display:swap;src:url(fonts/andika-700.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:400 800;font-display:swap;src:url(fonts/baloo2.woff2) format("woff2")}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 /* One-screen kids' app: full-bleed scenes, big tap targets, single bright look on purpose. */
 :root{
@@ -248,6 +256,7 @@ button:focus-visible{outline:4px solid var(--berry);outline-offset:3px}
   <div id="parent" hidden><div class="box" dir="rtl">
     <b>ركن الوالدين</b>
     <div id="pstats" style="font-size:15px;color:var(--muted)"></div>
+    <div id="offState" style="font-size:14px;color:#3a9c66;font-weight:700"></div>
     <button class="big" style="font-size:20px;background:var(--coral);box-shadow:0 5px 0 #c9574a" id="reset">مسح التقدم والبدء من جديد</button>
     <button class="big" style="font-size:20px" id="unlockAll">فتح كل الجزر</button>
     <button class="big green" style="font-size:20px" id="pclose">إغلاق</button>
@@ -813,5 +822,17 @@ applyWear();
 })();
 </script>
 
+<script>
+/* offline: service worker stores the game and all sounds on the device */
+(function(){if(!('serviceWorker' in navigator))return;
+ var set=function(t){var e=document.getElementById('offState');if(e)e.textContent=t;};
+ navigator.serviceWorker.addEventListener('message',function(e){var m=e.data||{};
+  if(m.t==='prog')set('جارٍ تنزيل اللعبة للعمل بدون إنترنت… '+m.n+' / '+m.of);
+  if(m.t==='ready'){set('✓ اللعبة محفوظة وتعمل بدون إنترنت');try{localStorage.setItem('orchid-offline','1');}catch(x){}}});
+ window.addEventListener('load',function(){
+  try{if(localStorage.getItem('orchid-offline'))set('✓ اللعبة محفوظة وتعمل بدون إنترنت');}catch(x){}
+  navigator.serviceWorker.register('sw.js').then(function(r){if(r.active&&!r.installing&&!r.waiting)set('✓ اللعبة محفوظة وتعمل بدون إنترنت');}).catch(function(){});});
+})();
+</script>
 </body>
 </html>
