@@ -1,0 +1,30 @@
+{
+ "name": "أرقام لولو",
+ "short_name": "أرقام لولو",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "any",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#E6F7EC",
+ "theme_color": "#E6F7EC",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
