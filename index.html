@@ -588,6 +588,7 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .fighter.duel-b svg{transform:scaleX(-1)}
 .fighter.duel-b.down{transform:rotate(90deg) translateX(30px)}
 .duel-turn{font-family:var(--display);font-size:1.2rem;background:#2A2140;color:#FFD84D;border-radius:99px;padding:4px 18px}
+.prepaid{border-color:#F5C542;background:color-mix(in srgb,#F5C542 12%,var(--surface))}
 .rival{font-weight:700;background:var(--sunk);border-radius:12px;padding:6px 12px}
 .hall-time{font-family:var(--display);font-weight:800;font-size:1.15rem}
 .cup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -739,16 +740,21 @@ const S={mode:"local",db:null,uid:null};
 const lastJSON={},dirty={},timers={},chains={};
 let localHad={};
 function readLocal(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return null;return JSON.parse(raw)}catch(e){return null}}
-function writeLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify(state))}catch(e){}}
+/* save on this device; if the browser refuses (storage full, private browsing, storage turned off), say so instead of failing silently */
+let saveFailNoted=false;
+function writeLocal(){
+  try{const js=JSON.stringify(state);localStorage.setItem(LS_KEY,js);if(localStorage.getItem(LS_KEY)!==js)throw new Error("not kept");saveFailNoted=false;return true}
+  catch(e){if(!saveFailNoted){saveFailNoted=true;toast("⚠️ لم يُحفظ التعديل على هذا الجهاز. تأكد أن التصفح الخاص غير مفعّل وأن مساحة الجهاز تكفي، ثم أعد المحاولة. ونزّل نسخة احتياطية من الإعدادات.")}return false}
+}
 function applyLocal(){
   const l=readLocal();if(!l)return;
   for(const s of SECTIONS){if(l[s]){state[s]=Object.assign(defaults()[s],l[s]);localHad[s]=true}}
 }
 function setSync(s,text){const el=document.getElementById("sync");el.dataset.s=s;el.lastElementChild.textContent=text}
 function save(sec){
-  dirty[sec]=true;writeLocal();
+  dirty[sec]=true;const kept=writeLocal();
   if(sec==="students"||sec==="grades"||sec==="store")pushBoard();
-  if(S.mode!=="db"){setSync("local","محفوظ على هذا الجهاز فقط");return}
+  if(S.mode!=="db"){kept?setSync("local","محفوظ على هذا الجهاز فقط"):setSync("err","⚠️ لم يُحفظ على هذا الجهاز");return}
   setSync("busy","يحفظ…");
   clearTimeout(timers[sec]);timers[sec]=setTimeout(()=>flush(sec),500);
 }
@@ -1923,6 +1929,8 @@ const FIGHT_OUCH=['آخ! ضربة قوية!','أوه! كيف عرفت الجوا
 const FIGHT_MAIN={boss:0,label:"التحدي",hits:20,entry:10,reward:10,time:600};
 const FIGHT_LEVELS=[FIGHT_MAIN];
 /* how many right answers knock the boss out; the teacher can change it */
+/* the points a student gets for beating the boss; the teacher sets it */
+const fightReward=()=>{const v=fightCfg().reward;return v!=null&&v!==""?Math.max(0,Math.round(Number(v)||0)):FIGHT_MAIN.reward};
 const fightHits=()=>Math.max(1,Math.round(Number(fightCfg().hits)||20));
 const FIGHT_LIVES=3;
 /* the name the teacher gave a boss, or the built-in one */
@@ -2058,7 +2066,12 @@ function fightQCard(){
 const fightQRefresh=()=>{const el=document.getElementById("fQ");if(el)el.innerHTML=fightQCard()};
 /* why a student cannot step in right now, or "" if he can */
 /* the student's one fight, if he has had it */
-const fightUsed=sid=>fightLog().find(l=>l.sid===sid&&!fightStageOf(l));
+/* a loss from before the one-boss challenge went live does not count: that student bought the challenge and starts again; an old win still counts */
+const FIGHT_NEW_SINCE=Date.UTC(2026,11,8,6,44,32);
+const isOldFight=l=>!l.v&&!(l.t>=FIGHT_NEW_SINCE)&&!l.won;
+const fightUsed=sid=>mainLog().find(l=>l.sid===sid);
+/* he bought the challenge before the update and has not fought in the new one yet */
+const fightPrepaid=sid=>!fightUsed(sid)&&fightLog().some(l=>l.sid===sid&&isOldFight(l));
 function fightBlock(sid,lv){
   const L=FIGHT_LEVELS[lv];
   const u=fightUsed(sid);
@@ -2118,8 +2131,8 @@ function fightTimeUp(){
 function fightEnd(won){
   const f=ui.fight,L=FIGHT_LEVELS[f.lv],st=state.store,today=dkey(new Date());
   f.over=true;f.won=won;
-  fightLog().push({id:uid(),sid:f.sid,lv:f.lv,won,date:today,t:Date.now(),...(f.timeout?{timeout:true}:{}),...(f.stage?{stage:f.stage}:{}),...(won&&f.start?{ms:(f.koAt||Date.now())-f.start}:{})});st.bossLog=fightLog().slice(-500);
-  if(won){st.points[f.sid]=points(f.sid)+L.reward;st.alog.push({id:uid(),sid:f.sid,aid:"boss",name:"تحدي المعضل",pts:L.reward,date:today,t:Date.now()});st.alog=st.alog.slice(-600)}
+  fightLog().push({id:uid(),v:2,sid:f.sid,lv:f.lv,won,date:today,t:Date.now(),...(f.timeout?{timeout:true}:{}),...(f.stage?{stage:f.stage}:{}),...(won&&f.start?{ms:(f.koAt||Date.now())-f.start}:{})});st.bossLog=fightLog().slice(-500);
+  if(won){st.points[f.sid]=points(f.sid)+fightReward();st.alog.push({id:uid(),sid:f.sid,aid:"boss",name:"تحدي المعضل",pts:fightReward(),date:today,t:Date.now()});st.alog=st.alog.slice(-600)}
   save("store");SFX.play(won?"win":"fail");if(won)fightLater(()=>SFX.play("powerup"),500);
   render();
 }
@@ -2151,7 +2164,7 @@ const fightDur=ms=>ms>0?fightClock(ms):"—";
 const byTime=(a,b)=>((a.ms>0?a.ms:Infinity)-(b.ms>0?b.ms:Infinity))||(a.t-b.t);
 /* fights from the earlier cup rounds are not boss challenges */
 const fightStageOf=l=>l.stage||(l.final?"final":"");
-const mainLog=()=>fightLog().filter(l=>!fightStageOf(l));
+const mainLog=()=>fightLog().filter(l=>!fightStageOf(l)&&!isOldFight(l));
 /* every student who beat the boss, with his fastest win, fastest first */
 function fightRanking(){
   const seen=new Set();
@@ -2300,7 +2313,7 @@ function vBoss(){
     ${f.over?`<div class="card stack" style="text-align:center;align-items:center">
         <h3>${f.won?`🏆 ${esc(s.name)} هزم ${esc(fightName(L))}!`:`${f.timeout?"⏱ انتهى الوقت! ":"💪 "}${esc(fightName(L))} فاز هذه المرة`}</h3>
         ${f.won?fightWinHtml(f):""}
-        <p class="muted" style="margin:0">${f.won?`حصل على ${L.reward} نقطة، ورصيده الآن ${points(s.id)}. يظهر الحزام في ملف إنجازه وفي لوحة النقاط.`:"لم يخسر شيئاً من نقاطه، وانتهت فرصته في التحدي."}</p>
+        <p class="muted" style="margin:0">${f.won?`حصل على ${fightReward()} نقطة، ورصيده الآن ${points(s.id)}. يظهر الحزام في ملف إنجازه وفي لوحة النقاط.`:"لم يخسر شيئاً من نقاطه، وانتهت فرصته في التحدي."}</p>
         <button class="btn primary" data-act="fnew">معركة جديدة</button></div>`
       :`<div class="card fq" id="fQ">${f.qs?fightQCard():""}</div>
         <div class="row" style="justify-content:center"><button class="btn sm" data-act="fquit">إنهاء القتال</button></div>`}
@@ -2312,6 +2325,7 @@ function vBoss(){
   <details class="card stack" ${ui.fightCfgOpen?"open":""}><summary style="cursor:pointer;font-weight:700">إعدادات المعضلين: الدخول والأسماء والوقت</summary>
     <p class="small muted" style="margin:0">الرصيد الذي يحتاجه الطالب ليدخل التحدي. لا يُخصم من نقاطه. </p>
     <div class="row">${[FIGHT_MAIN].map((L,i)=>`<label class="f">${esc(fightName(L))}<input type="number" min="0" step="1" data-f="fight-entry" data-k="${i}" value="${fightEntry(i)}" style="width:7rem"></label>`).join("")}</div>
+    <div class="row"><label class="f">جائزة الفوز على المعضل (نقاط)<input type="number" min="0" step="1" data-f="fight-reward" value="${fightReward()}" style="width:7rem"></label></div>
     <p class="small muted" style="margin:0">معضل واحد يواجهه الجميع. اكتب اسمه كما تريده أن يظهر، أو اترك الخانة فارغة ليعود اسمه الأصلي.</p>
     <div class="row">${[[0,"اسم المعضل"]].map(([bi,lab])=>`<label class="f">${lab}<input type="text" maxlength="30" data-f="fight-name" data-k="${bi}" value="${esc(((fightCfg().names||{})[bi])||"")}" placeholder="${esc(fightDefaultName(bi))}" style="width:12rem"></label>`).join("")}</div>
     <p class="small muted" style="margin:0">وقت المعركة. إذا انتهى قبل أن يُهزم المعضل، يفوز المعضل. المقترح: 10 دقائق لكل معركة.</p>
@@ -2324,16 +2338,18 @@ function vBoss(){
     <label class="row" style="gap:8px;font-weight:600">نوع الأسئلة<select id="fightKind" aria-label="نوع الأسئلة">${FIGHT_KINDS.map(([k,n])=>`<option value="${k}" ${k===fightKind()?"selected":""}>${n}</option>`).join("")}</select></label></div>
     <p class="small muted" style="margin:0">في البنك: التربية الإسلامية للصف السادس (${fightBank().filter(x=>x.s!==3).length} درساً) والثقافة العامة (${fightBank().filter(x=>x.s===3).length} مجالاً). ${(P=>`في هذا الاختيار: ${P.tf.length} صح أم خطأ، ${P.mc.length} اختيارات، ${P.qa.length} أسئلة مباشرة، ${P.rz.length} لغزاً.`)(fightPools())} الإجابة تبقى مخفية حتى تُظهرها، ثم تحكم أنت: صحيحة أو خاطئة. تستطيع تغيير النوع أثناء القتال.</p>
     <div><button class="btn sm" data-act="fbopen">📖 بنك الأسئلة: اطّلع وعدّل</button></div></div>
-  <div class="store-top"><label class="row" style="gap:8px;font-weight:600">الطالب<select id="fightStu" aria-label="اختر الطالب"><option value="">اختر الطالب…</option>${stu.map(x=>`<option value="${x.id}" ${x.id===sid?"selected":""}>${esc(x.name)} (${fightUsed(x.id)?"استخدم فرصته":points(x.id)+" نقطة"})</option>`).join("")}</select></label>
+  <div class="store-top"><label class="row" style="gap:8px;font-weight:600">الطالب<select id="fightStu" aria-label="اختر الطالب"><option value="">اختر الطالب…</option>${stu.map(x=>`<option value="${x.id}" ${x.id===sid?"selected":""}>${esc(x.name)} (${fightUsed(x.id)?"استخدم فرصته":fightPrepaid(x.id)?"بداية التحدي":points(x.id)+" نقطة"})</option>`).join("")}</select></label>
     ${sid?`<span class="row" style="gap:8px">${fighterSvg(sid,40)}<span class="bal-big num">رصيده: ${points(sid)} ★</span></span>`:`<span class="muted small">اختر الطالب أولاً</span>`}</div>
+  ${(p=>p.length?`<div class="card stack prepaid"><h3>🎟 بداية التحدي</h3><p class="small muted" style="margin:0">طلاب اشتروا التحدي قبل التحديث ولم يفوزوا فيه. اختر الطالب ثم اضغط «بداية التحدي». يحتاج رصيد الدخول الذي حددته.</p>
+    <div class="row">${p.map(s=>`<button class="btn sm ${s.id===sid?"primary":""}" data-act="fpick" data-sid="${s.id}">${esc(s.name)}</button>`).join("")}</div></div>`:"")(stu.filter(x=>fightPrepaid(x.id)))}
   <div class="fgrid">${FIGHT_LEVELS.map((L,i)=>{const why=sid?fightBlock(sid,i):"";return `<div class="fcard">
       <div class="fcard-art">${bossSvg(L.boss,140)}</div>
       <b>${esc(fightName(L))}</b><span class="pill r3">${L.label}</span>
-      <ul class="side-list" style="width:100%"><li><span>يُهزم بـ</span><b class="num">${fightHits()} ${fightHits()>2&&fightHits()<11?"إجابات":"إجابة"} صحيحة</b></li><li><span>${L.stage?"من يدخله":"شرط الدخول"}</span><b class="num">${"رصيد "+fightEntry(i)}</b></li><li><span>الوقت</span><b>${FIGHT_TIME_NAMES[fightTime(i)]||fightClock(fightTime(i)*1000)}</b></li><li><span>الجائزة</span><b class="num">+${L.reward} نقطة و${L.stage==="final"?"الحزام الألماسي للأسرع":L.stage?"التأهل للدور التالي":"الحزام الذهبي"}</b></li></ul>
-      ${!sid?`<button class="btn" disabled>اختر طالباً</button>`:why?`<button class="btn" disabled>مقفل</button><small class="muted">${esc(why)}</small>`:`<button class="btn primary" data-act="fstart" data-lv="${i}">ادخل الحلبة</button>`}
+      <ul class="side-list" style="width:100%"><li><span>يُهزم بـ</span><b class="num">${fightHits()} ${fightHits()>2&&fightHits()<11?"إجابات":"إجابة"} صحيحة</b></li><li><span>${L.stage?"من يدخله":"شرط الدخول"}</span><b class="num">${"رصيد "+fightEntry(i)}</b></li><li><span>الوقت</span><b>${FIGHT_TIME_NAMES[fightTime(i)]||fightClock(fightTime(i)*1000)}</b></li><li><span>الجائزة</span><b class="num">+${fightReward()} نقطة و${L.stage==="final"?"الحزام الألماسي للأسرع":L.stage?"التأهل للدور التالي":"الحزام الذهبي"}</b></li></ul>
+      ${!sid?`<button class="btn" disabled>اختر طالباً</button>`:why?`<button class="btn" disabled>مقفل</button><small class="muted">${esc(why)}</small>`:`<button class="btn primary" data-act="fstart" data-lv="${i}">${fightPrepaid(sid)?"بداية التحدي":"ادخل الحلبة"}</button>${fightPrepaid(sid)?`<small class="muted">اشترى التحدي قبل التحديث.</small>`:""}`}
     </div>`}).join("")}</div>
   ${fightHall()}
-  <div class="card stack"><h3>آخر المعارك</h3>${log.length?`<ul class="side-list">${log.map(l=>`<li><span>${esc((stuById(l.sid)||{}).name||"طالب محذوف")} ${"ضد "+esc(fightName(FIGHT_MAIN))}</span><b style="color:${l.won?"var(--ok)":"var(--bad)"}">${l.won?"فاز"+(l.ms?" في "+fightDur(l.ms):""):"خسر"} <span class="muted small num">${esc(l.date)}</span></b></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">لا توجد معارك بعد.</p>`}</div>
+  <div class="card stack"><h3>آخر المعارك</h3>${log.length?`<ul class="side-list">${log.map(l=>`<li><span>${esc((stuById(l.sid)||{}).name||"طالب محذوف")} ${"ضد "+esc(fightName(FIGHT_MAIN))}</span><b style="color:${isOldFight(l)?"var(--muted)":l.won?"var(--ok)":"var(--bad)"}">${isOldFight(l)?"قبل التحديث":l.won?"فاز"+(l.ms?" في "+fightDur(l.ms):""):"خسر"} <span class="muted small num">${esc(l.date)}</span></b></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">لا توجد معارك بعد.</p>`}</div>
   </section>`;
 }
 
@@ -2505,6 +2521,7 @@ document.addEventListener("click",e=>{
     case "duel":{const sid=b.dataset.sid,L=fightLadder(),i=L.indexOf(sid);if(i<=0||!stuById(sid))break;const op=L[i-1];
       confirmBox(`مواجهة: ${stuById(sid).name} يتحدى ${stuById(op).name} على المركز ${i}؟ يجيب كل واحد سؤالاً بالتناوب، والإجابة الصحيحة ضربة على خصمه. من يُسقط خصمه أولاً يفوز.`,"ابدأ المواجهة",
         ()=>{fightTimers.forEach(clearTimeout);fightTimers=[];const k=fightKind();ui.duel={a:sid,b:op,hpA:duelHp(),hpB:duelHp(),turn:"a",over:false,time:fightTime(0),qs:fightQuestions(k),qi:0,show:false};render();window.scrollTo(0,0);fightLater(duelIntro,60)});break}
+    case "fpick":ui.fightSid=b.dataset.sid;render();break;
     case "dhit":duelTurn(true);break;
     case "dmiss":duelTurn(false);break;
     case "dans":if(ui.duel){ui.duel.show=true;duelQRefresh()}break;
@@ -2658,6 +2675,7 @@ document.addEventListener("input",e=>{
       p[Number(t.dataset.p)]=t.dataset.t==="f"&&t.dataset.p==="1"?Number(t.value):t.value;save("store");break}
     case "fbsearch":{ui.fbQ=t.value;const el=document.getElementById("fbList");if(el)el.innerHTML=fbList();break}
     case "fight-duelhits":{const v=Math.round(Number(t.value));if(v>=1)fightCfg().duelHits=Math.min(30,v);else delete fightCfg().duelHits;save("store");break}
+    case "fight-reward":{if(t.value==="")delete fightCfg().reward;else fightCfg().reward=Math.max(0,Math.round(Number(t.value)||0));save("store");break}
     case "fight-hits":{const v=Math.round(Number(t.value));if(v>=1)fightCfg().hits=Math.min(60,v);else delete fightCfg().hits;save("store");break}
     case "fight-time":{const c=fightCfg();c.times=c.times||{};c.times[t.dataset.k]=Number(t.value)||0;save("store");break}
     case "fight-name":{const n=fightCfg().names||(fightCfg().names={});const v=t.value.trim().slice(0,30);if(v)n[t.dataset.k]=v;else delete n[t.dataset.k];save("store");break}
@@ -2682,7 +2700,7 @@ document.addEventListener("change",e=>{
   if(t.id==="fbLesson"){ui.fbL=Number(t.value);ui.fbQ="";render()}
   if(t.dataset&&["hwgrade","hwmax","qgrade"].includes(t.dataset.f))render();
   if(t.id==="fightKind"){fightCfg().kind=t.value;save("store");render()}
-  if(t.dataset&&(t.dataset.f==="fight-entry"||t.dataset.f==="fight-name"||t.dataset.f==="fight-time"||t.dataset.f==="fight-hits"||t.dataset.f==="fight-duelhits")){ui.fightCfgOpen=true;render()}
+  if(t.dataset&&(t.dataset.f==="fight-entry"||t.dataset.f==="fight-name"||t.dataset.f==="fight-time"||t.dataset.f==="fight-hits"||t.dataset.f==="fight-duelhits"||t.dataset.f==="fight-reward")){ui.fightCfgOpen=true;render()}
   if(t.id==="repStu"){ui.repSid=t.value;render()}
   if(t.id==="repMonth"){ui.repMonth=t.value;render()}
   if(t.dataset&&t.dataset.f==="rep-title")render();
