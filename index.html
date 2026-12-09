@@ -541,6 +541,17 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .fq-opts li.right{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
 .fq-opts li.right b{background:var(--ok);color:#fff}
 .fq-opts li.dim{opacity:.4}
+.fq-opts li.pick{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.fq-opts li.pick:hover,.fq-opts li.pick:focus-visible{transform:translateY(-2px);box-shadow:0 4px 0 var(--edge);outline:none}
+.fq-opts li.pick:active{transform:translateY(2px);box-shadow:none}
+.fq-opts li.right{animation:optok .5s ease}
+.fq-opts li.wrong{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad);animation:optno .45s ease}
+.fq-opts li.wrong b{background:var(--bad);color:#fff}
+@keyframes optok{40%{transform:scale(1.05)}}
+@keyframes optno{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.fq-res{margin:0;font-family:var(--display);font-weight:800;font-size:1.4rem}
+.fq-res.ok{color:var(--ok)}.fq-res.no{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.fq-opts li.right,.fq-opts li.wrong{animation:none}}
 .fbtn.reveal{background:#5B3FB0;width:100%;max-width:420px}
 .fb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .fb-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:start;border-bottom:1.5px dashed var(--line,#e5dccb);padding-bottom:8px}
@@ -589,6 +600,15 @@ body[data-tab="report"]{--sec:var(--k-teal)}
 .fighter.duel-b.down{transform:rotate(90deg) translateX(30px)}
 .duel-turn{font-family:var(--display);font-size:1.2rem;background:#2A2140;color:#FFD84D;border-radius:99px;padding:4px 18px}
 .prepaid{border-color:#F5C542;background:color-mix(in srgb,#F5C542 12%,var(--surface))}
+.fshield{font-weight:800;font-size:.8rem;opacity:.85}
+.fshield.on{color:#9FE6FF;opacity:1;text-shadow:0 0 6px #2C7DA8}
+.fighter .shield-ic{position:absolute;top:8px;left:-14px;font-size:2.4rem;display:none;filter:drop-shadow(0 0 8px #5FC8F0);animation:shieldin .5s cubic-bezier(.2,1.6,.4,1)}
+.fighter.has-shield .shield-ic{display:block}
+.fighter.has-shield svg{filter:drop-shadow(0 0 10px #5FC8F0) drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.fighter.blocked{animation:fblock .45s ease}
+@keyframes fblock{30%{transform:translateX(-8px)}60%{transform:translateX(4px)}}
+@keyframes shieldin{from{transform:scale(0)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.fighter .shield-ic,.fighter.blocked{animation:none}}
 .rival{font-weight:700;background:var(--sunk);border-radius:12px;padding:6px 12px}
 .hall-time{font-family:var(--display);font-weight:800;font-size:1.15rem}
 .cup-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -690,7 +710,9 @@ const SFX=(()=>{
     tick:t=>note(900,t,.025,"square",.05),
     reveal:t=>{[392,523,659,784].forEach((f,i)=>note(f,t+i*.09,.12));note(1047,t+.38,.45)},
     end:t=>{[523,659,784,1047,784,1047].forEach((f,i)=>note(f,t+i*.11,i===5?.5:.12))},
-    powerup:t=>note(262,t,.45,"square",.09,1568)
+    powerup:t=>note(262,t,.45,"square",.09,1568),
+    right:t=>{note(784,t,.09,"triangle",.14);note(1175,t+.09,.28,"triangle",.14)},
+    wrong:t=>{note(160,t,.32,"square",.1,120);noise(t,.12,.05)}
   };
   function play(name){
     if(!on||!S[name]||!AC)return;
@@ -2057,10 +2079,11 @@ function fightQCard(){
   const f=ui.fight,q=f.qs.length?f.qs[f.qi%f.qs.length]:null;
   const kinds=`<div class="fq-kinds" role="group" aria-label="نوع الأسئلة">${FIGHT_KINDS.map(([k,n])=>`<button class="chip ${f.kind===k?"on":""}" data-act="fkind" data-k="${k}" aria-pressed="${f.kind===k}">${n}</button>`).join("")}</div>`;
   if(!q)return kinds+`<p class="muted" style="margin:0">لا توجد أسئلة من هذا النوع في الدروس المختارة. اختر نوعاً آخر، أو اطرح سؤالك الخاص واحكم عليه.</p>`+fightJudge();
-  const opts=q.k==="mc"?`<ol class="fq-opts">${q.opts.map((o,i)=>`<li class="${f.show?(o===q.a?"right":"dim"):""}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`).join("")}</ol>`:"";
+  const picked=f.show&&f.pickQ===f.qi?f.pick:-1;
+  const opts=q.k==="mc"?`<ol class="fq-opts">${q.opts.map((o,i)=>f.show?`<li class="${o===q.a?"right":i===picked?"wrong":"dim"}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`:`<li class="pick" role="button" tabindex="0" data-act="fopt" data-i="${i}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`).join("")}</ol>`:"";
   return kinds+`<div class="fq-head"><span class="pill">${FIGHT_KLABEL[q.k]}</span><small class="muted">${esc(q.t)} · السؤال ${f.qi+1}</small></div>
     <p class="fq-text">${esc(q.q)}</p>${opts}
-    ${f.show?(q.k==="mc"?"":`<p class="fq-ans"><b>الإجابة:</b> ${esc(q.a)}</p>`)+fightJudge()
+    ${f.show?(picked>=0?`<p class="fq-res ${q.opts[picked]===q.a?"ok":"no"}">${q.opts[picked]===q.a?"✓ إجابة صحيحة!":"✗ إجابة خاطئة"}</p>`:(q.k==="mc"?"":`<p class="fq-ans"><b>الإجابة:</b> ${esc(q.a)}</p>`)+fightJudge())
       :`<button class="fbtn reveal" data-act="fans">أظهر الإجابة</button><button class="btn sm" data-act="fskip">سؤال آخر</button>`}`;
 }
 const fightQRefresh=()=>{const el=document.getElementById("fQ");if(el)el.innerHTML=fightQCard()};
@@ -2069,13 +2092,20 @@ const fightQRefresh=()=>{const el=document.getElementById("fQ");if(el)el.innerHT
 /* a loss from before the one-boss challenge went live does not count: that student bought the challenge and starts again; an old win still counts */
 const FIGHT_NEW_SINCE=Date.UTC(2026,11,8,6,44,32);
 const isOldFight=l=>!l.v&&!(l.t>=FIGHT_NEW_SINCE)&&!l.won;
-const fightUsed=sid=>mainLog().find(l=>l.sid===sid);
+/* chances: one each, plus any extra chance the teacher gave */
+const fightExtra=()=>fightCfg().extra||(fightCfg().extra={});
+const fightChances=sid=>1+(Number(fightExtra()[sid])||0);
+const fightTries=sid=>mainLog().filter(l=>l.sid===sid).length;
+/* his last fight, once all his chances are used */
+const fightUsed=sid=>{const t=mainLog().filter(l=>l.sid===sid);return t.length>=fightChances(sid)?t[t.length-1]:null};
+const chanceName=n=>["أولى","ثانية","ثالثة","رابعة","خامسة"][n-1]||("رقم "+n);
+const chanceThe=n=>n<=5?"ال"+chanceName(n):"رقم "+n;
 /* he bought the challenge before the update and has not fought in the new one yet */
 const fightPrepaid=sid=>!fightUsed(sid)&&fightLog().some(l=>l.sid===sid&&isOldFight(l));
 function fightBlock(sid,lv){
   const L=FIGHT_LEVELS[lv];
   const u=fightUsed(sid);
-  if(u)return `استخدم فرصته الوحيدة: ${u.won?(u.ms?"فاز في "+fightDur(u.ms):"فاز"):"خسر"}`;
+  if(u)return `استخدم ${fightChances(sid)>1?"فرصه":"فرصته الوحيدة"}: ${u.won?(u.ms?"فاز في "+fightDur(u.ms):"فاز"):"خسر"}`;
   if(points(sid)<fightEntry(lv))return `يحتاج ${fightEntry(lv)} نقطة في رصيده ليدخل (لن تُخصم)`;
   return "";
 }
@@ -2094,14 +2124,27 @@ function fightIntro(){
 }
 const pickFight=a=>a[Math.floor(Math.random()*a.length)];
 /* one question: the side that is right lunges, the other takes the punch */
+const SHIELD_STREAK=3;
+function fightShieldUI(){
+  const f=ui.fight;if(!f)return;const el=document.getElementById("fShield"),st=document.getElementById("fStu");
+  if(el)el.innerHTML=f.shield?"🛡 درع حماية":`🔥 <span class="num">${f.streak||0} / ${SHIELD_STREAK}</span>`;
+  if(el)el.classList.toggle("on",!!f.shield);
+  if(st)st.classList.toggle("has-shield",!!f.shield);
+}
 function fightTurn(ok){
   const f=ui.fight;if(!f||f.over||f.busy)return;f.busy=true;
+  const blocked=!ok&&!!f.shield;
+  f.streak=ok?(f.streak||0)+1:0;
   const atk=document.getElementById(ok?"fStu":"fBoss"),def=document.getElementById(ok?"fBoss":"fStu");
   atk.classList.add(ok?"lunge-r":"lunge-l");SFX.play(ok?"zap":"thump");
-  fightLater(()=>{def.classList.add("hit");SFX.play(ok?"pow":"low");fightPop(def,ok?"ضربة!":"آخ!");
-    if(ok)f.hpB--;else f.hpS--;fightBars();if(f.hpB<=0&&!f.koAt)f.koAt=Date.now();
-    fightSay(pickFight(ok?FIGHT_OUCH:FIGHT_LAUGH),"boss")},200);
-  fightLater(()=>{atk.classList.remove("lunge-r","lunge-l");def.classList.remove("hit");f.busy=false;
+  fightLater(()=>{
+    if(blocked){f.shield=false;def.classList.add("blocked");SFX.play("reveal");fightPop(def,"🛡 صدّ الدرع الضربة!");fightSay("ماذا؟! درع؟!","boss")}
+    else{def.classList.add("hit");SFX.play(ok?"pow":"low");fightPop(def,ok?"ضربة!":"آخ!");
+      if(ok)f.hpB--;else f.hpS--;fightBars();if(f.hpB<=0&&!f.koAt)f.koAt=Date.now();
+      fightSay(pickFight(ok?FIGHT_OUCH:FIGHT_LAUGH),"boss")}
+    if(ok&&f.streak>=SHIELD_STREAK&&!f.shield&&f.hpB>0){f.shield=true;f.streak=0;fightLater(()=>{const st=document.getElementById("fStu");if(st)fightPop(st,"🛡 درع حماية!");SFX.play("powerup")},250)}
+    fightShieldUI()},200);
+  fightLater(()=>{atk.classList.remove("lunge-r","lunge-l");def.classList.remove("hit","blocked");f.busy=false;
     if(f.hpB<=0||f.hpS<=0)fightEnd(f.hpB<=0);else{f.qi++;f.show=false;fightQRefresh()}},750);
 }
 /* the battle clock: seconds the teacher set (0 = no limit), counted from "FIGHT!" */
@@ -2221,10 +2264,11 @@ function duelQCard(){
   const d=ui.duel,q=d.qs.length?d.qs[d.qi%d.qs.length]:null,who=stuById(d.turn==="a"?d.a:d.b);
   const head=`<div class="duel-turn">دور <b>${esc(who.name)}</b></div>`;
   if(!q)return head+`<p class="muted" style="margin:0">لا توجد أسئلة في هذا الاختيار. اطرح سؤالك الخاص واحكم عليه.</p>`+duelJudge();
-  const opts=q.k==="mc"?`<ol class="fq-opts">${q.opts.map((o,i)=>`<li class="${d.show?(o===q.a?"right":"dim"):""}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`).join("")}</ol>`:"";
+  const picked=d.show&&d.pickQ===d.qi?d.pick:-1;
+  const opts=q.k==="mc"?`<ol class="fq-opts">${q.opts.map((o,i)=>d.show?`<li class="${o===q.a?"right":i===picked?"wrong":"dim"}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`:`<li class="pick" role="button" tabindex="0" data-act="dopt" data-i="${i}"><b>${"أبجد"[i]}</b><span>${esc(o)}</span></li>`).join("")}</ol>`:"";
   return head+`<div class="fq-head"><span class="pill">${FIGHT_KLABEL[q.k]}</span><small class="muted">${esc(q.t)}</small></div>
     <p class="fq-text">${esc(q.q)}</p>${opts}
-    ${d.show?(q.k==="mc"?"":`<p class="fq-ans"><b>الإجابة:</b> ${esc(q.a)}</p>`)+duelJudge()
+    ${d.show?(picked>=0?`<p class="fq-res ${q.opts[picked]===q.a?"ok":"no"}">${q.opts[picked]===q.a?"✓ إجابة صحيحة!":"✗ إجابة خاطئة"}</p>`:(q.k==="mc"?"":`<p class="fq-ans"><b>الإجابة:</b> ${esc(q.a)}</p>`)+duelJudge())
       :`<button class="fbtn reveal" data-act="dans">أظهر الإجابة</button><button class="btn sm" data-act="dskip">سؤال آخر</button>`}`;
 }
 const duelQRefresh=()=>{const el=document.getElementById("dQ");if(el)el.innerHTML=duelQCard()};
@@ -2300,12 +2344,12 @@ function vBoss(){
     return `<section class="panel">
     <div class="arena" dir="ltr">
       <div class="hpbars">
-        <div class="hpbox"><b>${esc(shortName(s.name))}</b><div class="hp"><i id="hpS" style="width:${f.hpS/FIGHT_LIVES*100}%"></i></div><small id="hpSt" class="num">${f.hpS} / ${FIGHT_LIVES}</small></div>
+        <div class="hpbox"><b>${esc(shortName(s.name))}</b><div class="hp"><i id="hpS" style="width:${f.hpS/FIGHT_LIVES*100}%"></i></div><small id="hpSt" class="num">${f.hpS} / ${FIGHT_LIVES}</small>${f.over?"":`<small id="fShield" class="fshield ${f.shield?"on":""}">${f.shield?"🛡 درع حماية":`🔥 <span class="num">${f.streak||0} / ${SHIELD_STREAK}</span>`}</small>`}</div>
         <div class="vs">${f.over?(f.timeout?"TIME":"K.O."):"VS"}${f.time&&!f.over?`<small id="fTime" class="ftime num">${fightClock(f.end?Math.max(0,f.end-Date.now()):f.time*1000)}</small>`:""}</div>
         <div class="hpbox r"><b>${esc(fightName(L))}</b><div class="hp"><i id="hpB" style="width:${f.hpB/fightHits()*100}%"></i></div><small id="hpBt" class="num">${f.hpB} / ${fightHits()}</small></div>
       </div>
       <div class="fighters">
-        <div class="fighter ${f.over&&!f.won?"down":""}" id="fStu"><span class="fsay" id="fSayS" hidden></span>${fighterSvg(s.id,180)}</div>
+        <div class="fighter ${f.over&&!f.won?"down":""} ${f.shield&&!f.over?"has-shield":""}" id="fStu"><span class="fsay" id="fSayS" hidden></span><span class="shield-ic" aria-hidden="true">🛡</span>${fighterSvg(s.id,180)}</div>
         <div class="fighter boss ${f.over&&f.won?"down":""}" id="fBoss"><span class="fsay" id="fSayB" hidden></span>${bossSvg(L.boss,200)}</div>
       </div>
       ${f.over?`<div class="fbanner ${f.won?"win":"lose"}">${f.won?"YOU WIN!":f.timeout?"TIME OVER":"K.O."}</div>`:""}
@@ -2321,10 +2365,11 @@ function vBoss(){
   }
   const sid=stuById(ui.fightSid)?ui.fightSid:"",log=fightLog().slice(-10).reverse();
   return `<section class="panel">
-  <div class="phead"><div><h2>تحدي المعضل</h2><p>يدخل الطالب الحلبة ضد المعضلين دون أن تُخصم نقاطه. اطرح عليه سؤالاً، ثم أظهر الإجابة واحكم: الصحيحة ضربة على المعضلين، والخاطئة ضربة عليه. يتحمل ${FIGHT_LIVES} أخطاء. إذا حددت وقتاً للمعركة وانتهى قبل أن يُهزم المعضلين، يفوز المعضلين. لكل طالب فرصة واحدة فقط. من يهزم المعضل يأخذ الحزام الذهبي ويُرتَّب بزمن فوزه، ومن فاز يأخذ الحزام الذهبي ويتحدى زملاءه في التصنيف، وصاحب المركز الأول يحمل الحزام الألماسي.</p></div></div>
+  <div class="phead"><div><h2>تحدي المعضل</h2><p>يدخل الطالب الحلبة ضد المعضلين دون أن تُخصم نقاطه. اطرح عليه سؤالاً، ثم أظهر الإجابة واحكم: الصحيحة ضربة على المعضلين، والخاطئة ضربة عليه. يتحمل ${FIGHT_LIVES} أخطاء، وكل 3 إجابات صحيحة متتالية تعطيه درع حماية يصدّ ضربة واحدة إذا أخطأ. إذا حددت وقتاً للمعركة وانتهى قبل أن يُهزم المعضلين، يفوز المعضلين. لكل طالب فرصة واحدة، وتستطيع أن تمنح من خاض التحدي فرصة ثانية. من يهزم المعضل يأخذ الحزام الذهبي ويُرتَّب بزمن فوزه، ومن فاز يأخذ الحزام الذهبي ويتحدى زملاءه في التصنيف، وصاحب المركز الأول يحمل الحزام الألماسي.</p></div></div>
   <details class="card stack" ${ui.fightCfgOpen?"open":""}><summary style="cursor:pointer;font-weight:700">إعدادات المعضلين: الدخول والأسماء والوقت</summary>
     <p class="small muted" style="margin:0">الرصيد الذي يحتاجه الطالب ليدخل التحدي. لا يُخصم من نقاطه. </p>
     <div class="row">${[FIGHT_MAIN].map((L,i)=>`<label class="f">${esc(fightName(L))}<input type="number" min="0" step="1" data-f="fight-entry" data-k="${i}" value="${fightEntry(i)}" style="width:7rem"></label>`).join("")}</div>
+    <div class="row" style="align-items:center"><button class="btn sm" data-act="fextraall">🎟 فرصة ثانية لكل من خاض التحدي</button><small class="muted">تُضاف فرصة لكل طالب استخدم فرصه، ويبقى رصيد الدخول شرطاً.</small></div>
     <div class="row"><label class="f">جائزة الفوز على المعضل (نقاط)<input type="number" min="0" step="1" data-f="fight-reward" value="${fightReward()}" style="width:7rem"></label></div>
     <p class="small muted" style="margin:0">معضل واحد يواجهه الجميع. اكتب اسمه كما تريده أن يظهر، أو اترك الخانة فارغة ليعود اسمه الأصلي.</p>
     <div class="row">${[[0,"اسم المعضل"]].map(([bi,lab])=>`<label class="f">${lab}<input type="text" maxlength="30" data-f="fight-name" data-k="${bi}" value="${esc(((fightCfg().names||{})[bi])||"")}" placeholder="${esc(fightDefaultName(bi))}" style="width:12rem"></label>`).join("")}</div>
@@ -2338,7 +2383,7 @@ function vBoss(){
     <label class="row" style="gap:8px;font-weight:600">نوع الأسئلة<select id="fightKind" aria-label="نوع الأسئلة">${FIGHT_KINDS.map(([k,n])=>`<option value="${k}" ${k===fightKind()?"selected":""}>${n}</option>`).join("")}</select></label></div>
     <p class="small muted" style="margin:0">في البنك: التربية الإسلامية للصف السادس (${fightBank().filter(x=>x.s!==3).length} درساً) والثقافة العامة (${fightBank().filter(x=>x.s===3).length} مجالاً). ${(P=>`في هذا الاختيار: ${P.tf.length} صح أم خطأ، ${P.mc.length} اختيارات، ${P.qa.length} أسئلة مباشرة، ${P.rz.length} لغزاً.`)(fightPools())} الإجابة تبقى مخفية حتى تُظهرها، ثم تحكم أنت: صحيحة أو خاطئة. تستطيع تغيير النوع أثناء القتال.</p>
     <div><button class="btn sm" data-act="fbopen">📖 بنك الأسئلة: اطّلع وعدّل</button></div></div>
-  <div class="store-top"><label class="row" style="gap:8px;font-weight:600">الطالب<select id="fightStu" aria-label="اختر الطالب"><option value="">اختر الطالب…</option>${stu.map(x=>`<option value="${x.id}" ${x.id===sid?"selected":""}>${esc(x.name)} (${fightUsed(x.id)?"استخدم فرصته":fightPrepaid(x.id)?"بداية التحدي":points(x.id)+" نقطة"})</option>`).join("")}</select></label>
+  <div class="store-top"><label class="row" style="gap:8px;font-weight:600">الطالب<select id="fightStu" aria-label="اختر الطالب"><option value="">اختر الطالب…</option>${stu.map(x=>`<option value="${x.id}" ${x.id===sid?"selected":""}>${esc(x.name)} (${fightUsed(x.id)?"استخدم فرصته":fightPrepaid(x.id)?"بداية التحدي":fightTries(x.id)?"فرصة "+chanceName(fightTries(x.id)+1):points(x.id)+" نقطة"})</option>`).join("")}</select></label>
     ${sid?`<span class="row" style="gap:8px">${fighterSvg(sid,40)}<span class="bal-big num">رصيده: ${points(sid)} ★</span></span>`:`<span class="muted small">اختر الطالب أولاً</span>`}</div>
   ${(p=>p.length?`<div class="card stack prepaid"><h3>🎟 بداية التحدي</h3><p class="small muted" style="margin:0">طلاب اشتروا التحدي قبل التحديث ولم يفوزوا فيه. اختر الطالب ثم اضغط «بداية التحدي». يحتاج رصيد الدخول الذي حددته.</p>
     <div class="row">${p.map(s=>`<button class="btn sm ${s.id===sid?"primary":""}" data-act="fpick" data-sid="${s.id}">${esc(s.name)}</button>`).join("")}</div></div>`:"")(stu.filter(x=>fightPrepaid(x.id)))}
@@ -2346,7 +2391,7 @@ function vBoss(){
       <div class="fcard-art">${bossSvg(L.boss,140)}</div>
       <b>${esc(fightName(L))}</b><span class="pill r3">${L.label}</span>
       <ul class="side-list" style="width:100%"><li><span>يُهزم بـ</span><b class="num">${fightHits()} ${fightHits()>2&&fightHits()<11?"إجابات":"إجابة"} صحيحة</b></li><li><span>${L.stage?"من يدخله":"شرط الدخول"}</span><b class="num">${"رصيد "+fightEntry(i)}</b></li><li><span>الوقت</span><b>${FIGHT_TIME_NAMES[fightTime(i)]||fightClock(fightTime(i)*1000)}</b></li><li><span>الجائزة</span><b class="num">+${fightReward()} نقطة و${L.stage==="final"?"الحزام الألماسي للأسرع":L.stage?"التأهل للدور التالي":"الحزام الذهبي"}</b></li></ul>
-      ${!sid?`<button class="btn" disabled>اختر طالباً</button>`:why?`<button class="btn" disabled>مقفل</button><small class="muted">${esc(why)}</small>`:`<button class="btn primary" data-act="fstart" data-lv="${i}">${fightPrepaid(sid)?"بداية التحدي":"ادخل الحلبة"}</button>${fightPrepaid(sid)?`<small class="muted">اشترى التحدي قبل التحديث.</small>`:""}`}
+      ${!sid?`<button class="btn" disabled>اختر طالباً</button>`:why?`<button class="btn" disabled>مقفل</button><small class="muted">${esc(why)}</small>${fightUsed(sid)?`<button class="btn sm" data-act="fextra" data-sid="${sid}">🎟 امنحه فرصة ${chanceName(fightChances(sid)+1)}</button>`:""}`:`<button class="btn primary" data-act="fstart" data-lv="${i}">${fightPrepaid(sid)?"بداية التحدي":"ادخل الحلبة"}</button>${fightPrepaid(sid)?`<small class="muted">اشترى التحدي قبل التحديث.</small>`:""}`}
     </div>`}).join("")}</div>
   ${fightHall()}
   <div class="card stack"><h3>آخر المعارك</h3>${log.length?`<ul class="side-list">${log.map(l=>`<li><span>${esc((stuById(l.sid)||{}).name||"طالب محذوف")} ${"ضد "+esc(fightName(FIGHT_MAIN))}</span><b style="color:${isOldFight(l)?"var(--muted)":l.won?"var(--ok)":"var(--bad)"}">${isOldFight(l)?"قبل التحديث":l.won?"فاز"+(l.ms?" في "+fightDur(l.ms):""):"خسر"} <span class="muted small num">${esc(l.date)}</span></b></li>`).join("")}</ul>`:`<p class="muted small" style="margin:0">لا توجد معارك بعد.</p>`}</div>
@@ -2516,19 +2561,29 @@ document.addEventListener("click",e=>{
     case "exportbk":exportBackup();break;
     case "avtier":ui.avTier=id;render();break;
     case "fstart":{const lv=Number(b.dataset.lv),s=stuById(ui.fightSid),L=FIGHT_LEVELS[lv];if(!s||!L)break;const why=fightBlock(s.id,lv);if(why){toast(why);break}
-      confirmBox(L.stage?`يدخل ${s.name} ${L.label} ضد ${fightName(L)}؟ هذه فرصته الوحيدة في ${L.label}.`:`يدخل ${s.name} الحلبة ضد ${fightName(L)}؟ لن تُخصم نقاطه، وهذه فرصته الوحيدة.`,"ابدأ القتال",()=>{fightTimers.forEach(clearTimeout);fightTimers=[];ui.fight={sid:s.id,lv,stage:L.stage||"",hpS:FIGHT_LIVES,hpB:fightHits(),over:false,time:fightTime(lv),kind:fightKind(),qs:fightQuestions(fightKind()),qi:0,show:false};render();fightLater(fightIntro,60)});break}
+      confirmBox(L.stage?`يدخل ${s.name} ${L.label} ضد ${fightName(L)}؟ هذه فرصته الوحيدة في ${L.label}.`:`يدخل ${s.name} الحلبة ضد ${fightName(L)}؟ لن تُخصم نقاطه، وهذه ${fightChances(s.id)>1?"فرصته "+chanceThe(fightTries(s.id)+1):"فرصته الوحيدة"}.`,"ابدأ القتال",()=>{fightTimers.forEach(clearTimeout);fightTimers=[];ui.fight={sid:s.id,lv,stage:L.stage||"",hpS:FIGHT_LIVES,hpB:fightHits(),over:false,time:fightTime(lv),kind:fightKind(),qs:fightQuestions(fightKind()),qi:0,show:false};render();fightLater(fightIntro,60)});break}
     case "fhit":fightTurn(true);break;
     case "duel":{const sid=b.dataset.sid,L=fightLadder(),i=L.indexOf(sid);if(i<=0||!stuById(sid))break;const op=L[i-1];
       confirmBox(`مواجهة: ${stuById(sid).name} يتحدى ${stuById(op).name} على المركز ${i}؟ يجيب كل واحد سؤالاً بالتناوب، والإجابة الصحيحة ضربة على خصمه. من يُسقط خصمه أولاً يفوز.`,"ابدأ المواجهة",
         ()=>{fightTimers.forEach(clearTimeout);fightTimers=[];const k=fightKind();ui.duel={a:sid,b:op,hpA:duelHp(),hpB:duelHp(),turn:"a",over:false,time:fightTime(0),qs:fightQuestions(k),qi:0,show:false};render();window.scrollTo(0,0);fightLater(duelIntro,60)});break}
+    case "fextra":{const sid=b.dataset.sid,s=stuById(sid);if(!s)break;
+      confirmBox(`منح ${s.name} فرصة ${chanceName(fightChances(sid)+1)} في التحدي؟ يدخل إذا كان رصيده يكفي رصيد الدخول، وإذا فاز يُحسب أفضل زمن له.`,"امنح الفرصة",()=>{const e=fightExtra();e[sid]=(Number(e[sid])||0)+1;save("store");toast("مُنح "+shortName(s.name)+" فرصة جديدة");render()});break}
+    case "fextraall":{const who=sortedStudents().filter(s=>fightUsed(s.id));if(!who.length){toast("لا يوجد طالب استخدم فرصته");break}
+      confirmBox("منح فرصة جديدة لكل من خاض التحدي ("+who.length+" طالباً)؟","امنح الجميع",()=>{const e=fightExtra();who.forEach(s=>e[s.id]=(Number(e[s.id])||0)+1);save("store");toast("مُنحت فرصة جديدة لـ "+who.length+" طالباً");render()});break}
     case "fpick":ui.fightSid=b.dataset.sid;render();break;
     case "dhit":duelTurn(true);break;
     case "dmiss":duelTurn(false);break;
-    case "dans":if(ui.duel){ui.duel.show=true;duelQRefresh()}break;
+    case "dans":if(ui.duel){ui.duel.show=true;ui.duel.pickQ=-1;duelQRefresh()}break;
+    case "dopt":{const d=ui.duel;if(!d||d.over||d.busy||d.show)break;const q=d.qs[d.qi%d.qs.length];if(!q||q.k!=="mc")break;
+      const i=Number(b.dataset.i),ok=q.opts[i]===q.a,qi=d.qi;d.pick=i;d.pickQ=qi;d.show=true;SFX.play(ok?"right":"wrong");duelQRefresh();
+      fightLater(()=>{if(ui.duel===d&&!d.over&&d.qi===qi)duelTurn(ok)},1000);break}
     case "dskip":if(ui.duel&&!ui.duel.busy){ui.duel.qi++;ui.duel.show=false;duelQRefresh()}break;
     case "dquit":confirmBox("إنهاء المواجهة دون نتيجة؟","إنهاء",()=>{fightTimers.forEach(clearTimeout);fightTimers=[];ui.duel=null;render()});break;
     case "dnew":fightTimers.forEach(clearTimeout);fightTimers=[];ui.duel=null;render();break;
-    case "fans":if(ui.fight){ui.fight.show=true;fightQRefresh()}break;
+    case "fans":if(ui.fight){ui.fight.show=true;ui.fight.pickQ=-1;fightQRefresh()}break;
+    case "fopt":{const f=ui.fight;if(!f||f.over||f.busy||f.show)break;const q=f.qs[f.qi%f.qs.length];if(!q||q.k!=="mc")break;
+      const i=Number(b.dataset.i),ok=q.opts[i]===q.a,qi=f.qi;f.pick=i;f.pickQ=qi;f.show=true;SFX.play(ok?"right":"wrong");fightQRefresh();
+      fightLater(()=>{if(ui.fight===f&&!f.over&&f.qi===qi)fightTurn(ok)},1000);break}
     case "fkind":if(ui.fight&&!ui.fight.busy){const k=b.dataset.k;fightCfg().kind=k;save("store");Object.assign(ui.fight,{kind:k,qs:fightQuestions(k),qi:0,show:false});fightQRefresh()}break;
     case "fbopen":ui.fbOpen=true;render();window.scrollTo(0,0);break;
     case "fbclose":ui.fbOpen=false;render();break;
